@@ -4,7 +4,7 @@
 <title>格付けチェックに参加</title>
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="slides.css?v=10">
+<link rel="stylesheet" href="slides.css?v=11">
 <style>
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;color-scheme:light;--bg:#f5f6f3;--fg:#1f1b1e;background:var(--bg);color:var(--fg);font:700 17px/1.55 'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif}
@@ -22,6 +22,14 @@ input{width:100%;min-height:56px;font-size:20px;border:0;border-bottom:3px solid
 .pad button{min-height:84px;padding:0;font:400 34px/1.05 'Dela Gothic One',sans-serif}.pad.many{gap:8px}.pad.many button{min-height:64px;font-size:25px}.pad.many small{font-size:13px}
 .pad small{display:block;font:700 15px/1.2 'Zen Kaku Gothic New',sans-serif;margin-top:4px}
 .pad [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.so{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.so li{display:flex;align-items:center;gap:14px;min-height:clamp(46px,calc((100dvh - 330px)/var(--n) - 6px),68px);border:2px solid var(--fg);border-radius:4px;background:var(--bg);padding:0 12px 0 14px;touch-action:none;cursor:grab;transition:transform .16s}
+.so li b{font-size:28px;margin-left:auto;margin-right:auto;min-width:64px;text-align:center;line-height:1.6}.so .ps{width:5em;font-size:16px}.so svg{width:30px;height:44px;flex:none}
+.so.mn{gap:4px}.so.mn li{min-height:clamp(38px,calc((100dvh - 290px)/var(--n) - 4px),60px)}.so.mn li b{font-size:23px;line-height:1.3}.so.mn svg{height:36px}
+.many .hd svg,.many .hd img{display:none}.many .hd h1{font-size:24px;margin:0}
+.so.long li{touch-action:pan-y}.so.long li b,.so.long li svg{touch-action:none}
+.so li.dr{background:var(--fg);color:var(--bg);z-index:4;position:relative;transition:none;box-shadow:0 8px 18px rgb(0 0 0/.3);cursor:grabbing}
+.dock{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));margin-top:auto;padding:10px 0;background:var(--bg);display:grid;gap:8px;z-index:2}
 .sent{border-top:3px solid var(--fg);border-bottom:3px solid var(--fg);padding:14px 0;font-size:26px;line-height:1.3}
 .sent .d{font-size:clamp(16px,5.2vw,26px);white-space:nowrap}
 .big{font-size:76px;line-height:1.1}.push{margin-top:auto}
@@ -35,7 +43,7 @@ input{width:100%;min-height:56px;font-size:20px;border:0;border-bottom:3px solid
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles button{min-height:92px;border:0;text-align:left;font-size:15px}.tiles .d{display:block;font-size:20px}
 .go{min-height:112px;font-size:30px}select{font:inherit;color:inherit;width:100%;min-height:52px;background:transparent;border:2px solid var(--fg);border-radius:4px;padding:6px 10px}.warn{background:#ffd84a;color:#1f1b1e;padding:10px 14px}
 </style></head><body><div id="net" role="status" hidden></div><main id="app"><p>読み込んでいます</p></main><nav id="nav" aria-label="画面の切り替え" hidden></nav>
-<script src="mqtt.min.js"></script><script src="art.js?v=10"></script><script src="net.js?v=10"></script><script src="slides.js?v=10"></script>
+<script src="mqtt.min.js"></script><script src="art.js?v=11"></script><script src="net.js?v=11"></script><script src="slides.js?v=11"></script>
 <script>
 {
 const app=$('app'),[room,key]=location.hash.slice(1).split('.');
@@ -54,6 +62,11 @@ const ctlView=()=>!ct?'<h1>進行</h1><p>進行画面につないでいます。
 /* 進行画面から届いた、見せてよい分だけを描く */
 function load(){const v=st.view;S={me:me()?.id||'',now:v.now,played:v.played,players:v.players,answers:structuredClone(v.answers),room:null,items:v.items.map(it=>({...it,photo:pic(it.id,it.photo),samples:it.samples.map(x=>({...x,photo:pic(it.id+'/'+x.mark,x.photo)}))}))};cur=v.cur;step=v.step}
 function pic(id,t){if(!t)return'';if(pics[t])return pics[t];if(!want[t]||Date.now()-want[t]>6000){want[t]=Date.now();send({t:'img',id})}return''}
+/* 並べ替え: 上が一番高い。下書きがなければABC順から始める */
+const orderOf=it=>{const M=[...it.marks],d=[...(D.draft[it.id]||'')].filter((m,i,x)=>M.includes(m)&&x.indexOf(m)===i);return[...d,...M.filter(m=>!d.includes(m))]};
+const place=(i,n)=>i===0?'一番高い':i===n-1?'一番安い':(i+1)+'番目';
+const setOrder=(it,a)=>{D.draft[it.id]=a.join('');(D.moved||={})[it.id]=1;sure='';keep()};
+let drag=null,sure='';
 const candView=()=>`<h1>${e(cand.name)}</h1><p>この名前で入りますか？${cand.used?'いま、別のスマホで参加中の名前です。自分の名前でなければ、もどってください。':''}</p><button class="main" data-yes>${e(cand.name)}で入る</button><button data-no>もどる</button>`;
 function view(){const p=me(),it=st?.item;
  if(ask)return['',pinView()];if(cand)return['',candView()];
@@ -73,9 +86,9 @@ function view(){const p=me(),it=st?.item;
  if(st.phase==='closed')return[it.color,h+hd+'<p style="font-size:22px">答えは締め切りました。前の画面を見てください。</p>'];
  const ok=s&&s.a.length===n&&[...s.a].every(m=>M.includes(m));
  if(ok&&!edit){const g=st.got?.[p.id]===s.m;return[it.color,h+hd+`<div class="sent"><p>${g?'出しました':'送っています'}</p><p class="d">${e([...s.a].join(n>5?' ':'＞'))}</p></div><p>${g?'全員が出すまで、感想は口に出さない。':'届くまで、この画面を開いたままにしてください。'}</p><button data-edit class="push">答えを変える</button>`]}
- const a=[...(D.draft[it.id]||'')].filter(m=>M.includes(m)).join('');
- return[it.color,h+hd+`<p>高いと思う順に押す。もう一度押すと取り消し。</p><div class="pad${n>6?' many':''}" style="--k:${n>6?4:n>4?3:2}">${M.map(m=>{const i=a.indexOf(m);return`<button data-m="${m}" aria-pressed="${i>=0}">${m}<small>${i>=0?(i===0?'一番高い':i===n-1?'一番安い':i+1+'番目'):'\u00a0'}</small></button>`}).join('')}</div><button class="main push" data-send ${a.length===n?'':'disabled'}>${a.length===n?'この順番で出す':`あと${n-a.length}個`}</button>`]}
-function draw(){nav();const[c,h]=view(),k=c+h;if(k===shown)return;const f=document.activeElement;if((f?.id==='name'||f?.id==='pin')&&h.includes(`id="${f.id}"`)||f?.id==='jump')return;shown=k;app.className=c==='v'?'vw':'';app.innerHTML=h;paint(c);if(c==='v')race(app)}
+ const a=orderOf(it),mv=D.moved?.[it.id];
+ return[it.color,h+(n>6?`<div class="many">${hd}</div>`:hd)+`<p>指で上下に動かして、高い順に並べる。</p><ol class="so${n>6?' mn':''}" style="--n:${n}">${a.map((m,i)=>`<li data-r="${m}" tabindex="0" aria-label="${m}、${place(i,n)}。上下の矢印キーで動かせます"><span class="ps">${place(i,n)}</span><b class="d">${m}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h16M4 16h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></li>`).join('')}</ol><div class="dock">${sure===it.id?'<p>まだ並べ替えていません。このままでよければ、もう一度押してください。</p>':''}<button class="main" data-send>${sure===it.id?'このまま出す':'この順番で出す'}</button></div>`]}
+function draw(){if(drag)return;nav();const[c,h]=view(),k=c+h;if(k===shown)return;const f=document.activeElement;if((f?.id==='name'||f?.id==='pin')&&h.includes(`id="${f.id}"`)||f?.id==='jump')return;shown=k;app.className=c==='v'?'vw':'';app.innerHTML=h;paint(c);fit();if(c==='v')race(app)}
 async function openCtl(){if(!D.ckey||cnet)return;cnet=1;cnet=await KZ.open({room:room+'c',key:D.ckey,side:'p',peer:'h',onmsg:m=>{if(m.t==='ctl'&&(!st||(m.boot||0)>=(st.boot||0))&&(!ct||m.v>=ct.v||(m.boot||0)>(ct.boot||0))){ct=m;draw()}},onup:()=>cnet?.send?.({t:'hi'})});cnet.send({t:'hi'})}
 const cmd=o=>{if(ct){cnet?.send?.({t:'cmd',cur:ct.cur,step:ct.step,...o})}};
 let pend=null;async function sendPin(v){if(!st?.pub){err='進行画面とつながっていません。少し待ってから、もう一度押してください。';$('perr').textContent=err;return}
@@ -91,11 +104,24 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)retu
  else if('no'in d){cand=null;shown='';draw()}
  else if('yes'in d){D.sent={};D.draft={};keep();away=0;send({t:'join',pid:cand.id});cand=null;rename=false;shown='';draw()}
  else if('leave'in d){send({t:'leave'});D.sent={};D.draft={};keep();away=Date.now();rename=false;$('name')?.blur();shown='';draw();setTimeout(()=>{if(away)send({t:'leave'})},900)}
- else if('edit'in d){edit=true;D.draft[it.id]=D.sent[it.id].a;draw()}
- else if(d.m){const M=[...it.marks];let a=[...(D.draft[it.id]||'')].filter(m=>M.includes(m)).join('');if(a.includes(d.m))a=a.replace(d.m,'');else{a+=d.m;if(a.length===M.length-1)a+=M.find(m=>!a.includes(m))}D.draft[it.id]=a;keep();draw();app.querySelector(`[data-m="${d.m}"]`)?.focus({preventScroll:true})}
- else if('send'in d){edit=false;D.sent[it.id]={a:D.draft[it.id],m:Date.now()};keep();push();draw();scrollTo(0,0)}});
+ else if('edit'in d){edit=true;D.draft[it.id]=D.sent[it.id].a;(D.moved||={})[it.id]=1;draw()}
+
+ else if('send'in d){if(!D.moved?.[it.id]&&sure!==it.id){sure=it.id;draw();return}sure='';edit=false;D.sent[it.id]={a:orderOf(it).join(''),m:Date.now()};keep();push();draw();scrollTo(0,0)}});
 app.addEventListener('change',ev=>{if(ev.target.id==='jump'){const k=ev.target.value;ev.target.blur();cmd({do:'goto',k});shown=''}});
 $('nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b?.dataset.tab==='key')location.href='admin.html#'+[room,D.akey,key].join('.');else if(b){tab=b.dataset.tab;shown='';draw();scrollTo(0,0)}});
+/* 指で動かす。離すまで描き直さない */
+app.addEventListener('pointerdown',ev=>{const li=ev.target.closest('.so li');if(!li||drag||ev.button>0)return;const ol=li.parentNode;if(ol.classList.contains('long')&&!ev.target.closest('svg,b'))return;
+ ev.preventDefault();const L=[...ol.children],i=L.indexOf(li),h=L.length>1?L[1].offsetTop-L[0].offsetTop:li.offsetHeight;drag={li,ol,L,i,to:i,h,y:ev.clientY,s:scrollY,cy:ev.clientY,id:ev.pointerId};li.classList.add('dr');try{li.setPointerCapture(ev.pointerId)}catch{}navigator.vibrate?.(8);tick()});
+function shift(){const g=drag;if(!g)return;const dy=g.cy-g.y+scrollY-g.s,n=g.L.length,min=-g.i*g.h,max=(n-1-g.i)*g.h,v=Math.max(min-10,Math.min(max+10,dy));g.li.style.transform=`translateY(${v}px)`;const to=Math.max(0,Math.min(n-1,g.i+Math.round(v/g.h)));
+ if(to!==g.to){g.to=to;navigator.vibrate?.(5)}g.L.forEach((x,k)=>{let p=k;if(x===g.li)p=to;else{if(k>g.i&&k<=to)p=k-1;else if(k<g.i&&k>=to)p=k+1;x.style.transform=p===k?'':`translateY(${(p-k)*g.h}px)`}x.querySelector('.ps').textContent=place(p,n)})}
+function tick(){const g=drag;if(!g)return;const bot=innerHeight-150;if(g.cy<80)scrollBy(0,-Math.min(7,1+(80-g.cy)/7));else if(g.cy>bot)scrollBy(0,Math.min(7,1+(g.cy-bot)/7));shift();requestAnimationFrame(tick)}
+addEventListener('pointermove',ev=>{if(drag&&ev.pointerId===drag.id){drag.cy=ev.clientY;ev.preventDefault()}},{passive:false});
+const drop=ev=>{const g=drag;if(!g||ev.pointerId!==g.id)return;shift();drag=null;const a=g.L.map(x=>x.dataset.r),[m]=a.splice(g.i,1);a.splice(g.to,0,m);const it=st?.item;if(ev.type==='pointerup'&&it&&a.length===it.marks.length&&a.every(x=>it.marks.includes(x)))setOrder(it,a);shown='';draw()};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+app.addEventListener('touchmove',ev=>{if(drag)ev.preventDefault()},{passive:false});
+app.addEventListener('keydown',ev=>{const li=ev.target.closest?.('.so li'),k={ArrowUp:-1,ArrowDown:1}[ev.key];if(!li||!k)return;ev.preventDefault();const it=st.item,a=orderOf(it),i=a.indexOf(li.dataset.r),j=i+k;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];setOrder(it,a);draw();app.querySelector(`[data-r="${li.dataset.r}"]`)?.focus()});
+/* 一覧が画面に収まらない機種では、記号と三本線だけで動かし、ほかの場所は画面を送れるようにする */
+const fit=()=>{const o=app.querySelector('.so');if(o)o.classList.toggle('long',document.documentElement.scrollHeight>innerHeight+4)};addEventListener('resize',fit);
 function push(){const p=me(),it=st?.item,s=it&&D.sent[it.id];if(p&&s&&!edit&&st.phase==='ans'&&st.got?.[p.id]!==s.m)send({t:'ans',item:it.id,a:s.a,m:s.m})}
 function got(m){if(m?.t==='img'){if(src(m.photo)&&typeof m.tag==='string'){pics[m.tag]=m.photo;draw()}return}if(m?.t==='pinr')return(m.boot||0)===(st?.boot||0)?gotPin(m):0;if(m?.t!=='s'||(st&&((m.boot||0)<(st.boot||0)&&Date.now()-last<60000||((m.boot||0)===(st.boot||0)&&m.v<st.v))))return;if(m.item?.id!==st?.item?.id)edit=false;st=m;last=Date.now();if(m.phase==='ans'&&m.item.id!==seenQ){seenQ=m.item.id;if(me()&&!D.akey&&tab!=='ctl'&&!D.sent[seenQ]){tab='ans'}}draw()}
 if(room&&key){(async()=>{try{net=await KZ.open({room,key,side:'p',peer:'h',onmsg:got,onup:()=>send({t:'hi'})})}catch{app.innerHTML='<h1>格付けチェック</h1><p>リンクが途中で切れているようです。QRコードを読み取り直してください。</p>';return}
