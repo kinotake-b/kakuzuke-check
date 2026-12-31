@@ -12,8 +12,8 @@ h1,h2,.d{font-family:'Dela Gothic One','Hiragino Sans',sans-serif;font-weight:40
 header p{margin-top:8px}#st{position:sticky;top:0;z-index:3;background:#ffd84a;font-weight:700;padding:10px 20px;text-align:center}#st.ok{background:#1f1b1e;color:#f5f6f3}
 main{padding:20px 0 60px;display:grid;gap:26px}
 .hd{display:flex;align-items:center;gap:12px;padding:14px 20px}.hd.w{color:#f5f6f3}.hd b{white-space:nowrap}
-.r{display:grid;grid-template-columns:52px 1fr 84px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid #b9bbb5}
-.r>.d{font-size:34px;text-align:center}
+.r{display:grid;grid-template-columns:60px 1fr 84px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid #b9bbb5}
+.r>.d{font-size:26px;width:60px;min-height:56px;border:2px solid #1f1b1e;border-radius:4px;background:#f5f6f3;color:#1f1b1e;text-align:center;padding:0 2px}
 input{font:inherit;width:100%;min-height:44px;border:0;border-bottom:2px solid #1f1b1e;background:transparent;padding:4px 2px;border-radius:0}
 .yen{display:flex;align-items:center;gap:8px;font-weight:700}
 .ph{position:relative;height:84px;background:#e4e6e0;display:grid;place-items:center;font-weight:700;font-size:14px;cursor:pointer;overflow:hidden}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ph input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
@@ -21,13 +21,13 @@ input{font:inherit;width:100%;min-height:44px;border:0;border-bottom:2px solid #
 button{font:inherit;font-weight:700;min-height:44px;border:2px solid #1f1b1e;background:transparent;border-radius:4px;padding:6px 14px;cursor:pointer}button:disabled{opacity:.4}
 :focus-visible,.ph:focus-within{outline:3px solid #2d7ff0;outline-offset:2px}.pad{padding:0 20px}
 </style></head><body>
-<header><div><h1>正解の入力</h1><p>正解を知っている人だけの画面です。皿やコップに貼った記号ごとに、商品名と値段を入れてください。高い順の正解は、値段から自動で決まります。</p></div></header>
+<header><div><h1>正解の入力</h1><p>正解係だけの画面です。進行役にも見えません。左の記号を、皿やコップに貼った記号に合わせてください。選び直すと、相手の商品と入れ替わります。高い順の正解は、値段から自動で決まります。</p><p><a id="back" hidden style="color:inherit;font-weight:700">スライドと得点表を見る</a></p></div></header>
 <div id="st" role="status">進行役の画面につないでいます</div>
-<main id="m"><p class="pad">進行役の画面が開いていると、ここに品目が出ます。</p></main>
-<script src="mqtt.min.js"></script><script src="art.js"></script><script src="net.js"></script>
+<main id="m"><p class="pad">進行画面が開いていると、ここに品目が出ます。</p></main>
+<script src="mqtt.min.js"></script><script src="art.js?v=5"></script><script src="net.js?v=5"></script>
 <script>
 {
-const [room,key]=location.hash.slice(1).split('.'),K='kkz-a-'+room;
+const [room,key,pk]=location.hash.slice(1).split('.'),K='kkz-a-'+room;
 const get=()=>{try{return JSON.parse(localStorage.getItem(K))}catch{return null}};
 /* items: 進行画面の品目 + この端末の入力。sent: 進行画面に届いた番号 */
 const D=get()||{items:[]};let net=null,last=0,ph={};
@@ -38,27 +38,28 @@ function verdict(it){const v=it.s.map(x=>Number(x.price)),no=it.s.filter(x=>x.pr
  if(no.length)return`値段がまだ：${no.map(x=>x.mark).join('、')}`;
  const dup=it.s.filter((x,i)=>v.indexOf(v[i])!==v.lastIndexOf(v[i]));if(dup.length)return`${dup.map(x=>x.mark).join('と')}が同じ値段です。差をつけると正解が決まります`;
  return'正解：'+[...it.s].sort((a,b)=>b.price-a.price).map(x=>x.mark).join('＞')}
-function draw(){if(!D.items.length)return;$('m').innerHTML='<p class="pad">量が違うものは、100gや100mlあたりなど、同じ量にそろえた値段を入れてください。</p>'+D.items.map(it=>`<section data-i="${e(it.id)}"><div class="hd${wine(it.color)?' w':''}" style="background:${col(it.color)}"><h2>${e(it.name||'名前なし')}</h2><b>${it.s.length}個</b></div>${it.s.map((x,j)=>`<div class="r"><span class="d">${x.mark}</span><div><input id="n${e(it.id)}${j}" data-j="${j}" data-f="name" value="${e(x.name)}" placeholder="商品名" aria-label="${x.mark}の商品名" maxlength="40"><div class="yen"><input id="p${e(it.id)}${j}" data-j="${j}" data-f="price" type="text" inputmode="decimal" value="${e(x.price)}" placeholder="値段" aria-label="${x.mark}の値段"><span>円</span></div></div><label class="ph">${img(ph[it.id+x.mark],x.mark)||(x.ph?'写真ずみ':'写真')}<input type="file" accept="image/*" data-p="${x.mark}" aria-label="${x.mark}の写真"></label></div>`).join('')}<div class="ft"><p class="v">${e(verdict(it))}</p><button data-n="-1" ${it.s.length>2?'':'disabled'}>1個減らす</button><button data-n="1" ${it.s.length<L.length?'':'disabled'}>1個増やす</button></div></section>`).join('')}
+function draw(){if(!D.items.length)return;$('m').innerHTML='<p class="pad">量が違うものは、100gや100mlあたりなど、同じ量にそろえた値段を入れてください。</p>'+D.items.map(it=>`<section data-i="${e(it.id)}"><div class="hd${wine(it.color)?' w':''}" style="background:${col(it.color)}"><h2>${e(it.name||'名前なし')}</h2><b>${it.s.length}個</b></div>${it.s.map((x,j)=>`<div class="r"><select class="d" data-mk="${j}" id="m${e(it.id)}${j}" aria-label="${e(x.name||x.mark)}の記号">${it.s.map((y,i)=>`<option value="${i}"${i===j?" selected":""}>${y.mark}</option>`).join("")}</select><div><input id="n${e(it.id)}${j}" data-j="${j}" data-f="name" value="${e(x.name)}" placeholder="商品名" aria-label="${x.mark}の商品名" maxlength="40"><div class="yen"><input id="p${e(it.id)}${j}" data-j="${j}" data-f="price" type="text" inputmode="decimal" value="${e(x.price)}" placeholder="値段" aria-label="${x.mark}の値段"><span>円</span></div></div><label class="ph">${img(ph[x.sid],x.mark)||(x.ph?'写真ずみ':'写真')}<input type="file" accept="image/*" data-p="${e(x.sid)}" aria-label="${x.mark}の写真"></label></div>`).join('')}<div class="ft"><p class="v">${e(verdict(it))}</p><button data-n="-1" ${it.s.length>2?'':'disabled'}>1個減らす</button><button data-n="1" ${it.s.length<L.length?'':'disabled'}>1個増やす</button></div></section>`).join('')}
 function status(){const on=last&&Date.now()-last<9000,w=D.items.filter(wait).length,o=$('st');o.className=on&&!w?'ok':'';o.textContent=on?(w?'送っています':'進行役の画面に届いています'):(D.items.length?'進行役の画面とつながっていません。入力はこの端末に残り、つながると届きます':'進行役の画面につないでいます')}
 const of=el=>D.items.find(x=>x.id===el.closest('section')?.dataset.i);
 let tm;function changed(it){it.rev=Math.max(Date.now(),(it.rev||0)+1);keep();clearTimeout(tm);tm=setTimeout(push,400);status()}
-function push(){for(const it of D.items)if(wait(it))send({t:'edit',id:it.id,rev:it.rev,s:it.s.map(x=>({name:x.name,price:x.price}))})}
+function push(){for(const it of D.items)if(wait(it))send({t:'edit',id:it.id,rev:it.rev,s:it.s.map(x=>({sid:x.sid,name:x.name,price:x.price}))})}
 $('m').addEventListener('input',ev=>{const t=ev.target,it=of(t);if(!t.dataset.f||!it)return;let v=t.value;
  if(t.dataset.f==='price'){v=v.normalize('NFKC').replace(/[^\d.]/g,'');v=v===''||isNaN(v)?'':Number(v)}
  it.s[+t.dataset.j][t.dataset.f]=v;t.closest('section').querySelector('.v').textContent=verdict(it);changed(it)});
-$('m').addEventListener('change',async ev=>{const t=ev.target,it=of(t),k=t.dataset.p;if(!k||!t.files[0])return;try{const p=await shrink(t.files[0],640,.72);ph[it.id+k]=p;it.s.find(x=>x.mark===k).ph=p.length;send({t:'ph',id:it.id,mark:k,photo:p});draw()}catch{$('st').className='';$('st').textContent='この写真は開けませんでした。JPEGかPNGで試してください'}});
-$('m').addEventListener('click',ev=>{const b=ev.target.closest('button[data-n]');if(!b)return;const it=of(b);if(+b.dataset.n>0)it.s.push({mark:L[it.s.length],name:'',price:''});else it.s.pop();changed(it);draw()});
+/* 記号を変えると、その記号だった商品と入れ替わる */
+$('m').addEventListener('change',async ev=>{const t=ev.target,it=of(t),k=t.dataset.p;if(t.dataset.mk&&it){const a=it.s[+t.dataset.mk],b=it.s[+t.value],m=a.mark;it.s[+t.dataset.mk]={...b,mark:m};it.s[+t.value]={...a,mark:b.mark};t.blur();changed(it);draw();return}if(!k||!t.files[0])return;try{const p=await shrink(t.files[0],640,.72);ph[k]=p;it.s.find(x=>x.sid===k).ph=p.length;send({t:'ph',id:it.id,sid:k,photo:p});draw()}catch{$('st').className='';$('st').textContent='この写真は開けませんでした。JPEGかPNGで試してください'}});
+$('m').addEventListener('click',ev=>{const b=ev.target.closest('button[data-n]');if(!b)return;const it=of(b);if(+b.dataset.n>0)it.s.push({mark:L[it.s.length],sid:rid(),name:'',price:''});else it.s.pop();changed(it);draw()});
 function got(m){if(m?.t!=='items')return;last=Date.now();
  const mine=new Map(D.items.map(x=>[x.id,x]));let re=D.items.length!==m.items.length;
  D.items=m.items.map((h,i)=>{const o=mine.get(h.id);if(!o||D.items[i]?.id!==h.id)re=true;
   if(o&&(o.rev||0)>h.rev){o.got=h.rev;if(o.name!==h.name||o.color!==h.color){o.name=h.name;o.color=h.color;re=true}return o}
-  const n={id:h.id,name:h.name,color:h.color,rev:h.rev,got:h.rev,s:h.s};if(o&&JSON.stringify([o.name,o.color,o.s.map(x=>[x.name,x.price,!!x.ph])])!==JSON.stringify([n.name,n.color,n.s.map(x=>[x.name,x.price,!!x.ph])]))re=true;return n});
- for(const it of m.items)for(const x of it.s){const p=ph[it.id+x.mark];if(p&&x.ph!==p.length&&!sentPh[it.id+x.mark+p.length]){sentPh[it.id+x.mark+p.length]=1;send({t:'ph',id:it.id,mark:x.mark,photo:p})}}
+  const n={id:h.id,name:h.name,color:h.color,rev:h.rev,got:h.rev,s:h.s};if(o&&JSON.stringify([o.name,o.color,o.s.map(x=>[x.sid,x.name,x.price,!!x.ph])])!==JSON.stringify([n.name,n.color,n.s.map(x=>[x.sid,x.name,x.price,!!x.ph])]))re=true;return n});
+ for(const it of m.items)for(const x of it.s){const p=ph[x.sid];if(p&&x.ph!==p.length&&!sentPh[x.sid+p.length]){sentPh[x.sid+p.length]=1;send({t:'ph',id:it.id,sid:x.sid,photo:p})}}
  keep();if(re){if(document.activeElement?.matches('#m input'))later=true;else draw()}push();status()}
 const sentPh={};let later=false;addEventListener('focusout',()=>setTimeout(()=>{if(later&&!document.activeElement?.matches('#m input')){later=false;draw()}},50));
-draw();status();
-if(!room||!key)$('st').textContent='進行役から受け取った管理リンクか、QRコードで開いてください';
-else(async()=>{try{net=await KZ.open({room:room+'a',key,side:'p',peer:'h',onmsg:got,onup:()=>send({t:'hi'})})}catch{$('st').textContent='リンクが途中で切れているようです。もう一度受け取ってください';return}
+draw();status();if(pk){$('back').href='join.html#'+room+'.'+pk;$('back').hidden=false}addEventListener('hashchange',()=>location.reload());
+if(!room||!key)$('st').textContent='全員共通のQRコードから「正解を入れる」を選んで開いてください';
+else(async()=>{try{net=await KZ.open({room:room+'a',key,side:'p',peer:'h',onmsg:got,onup:()=>send({t:'hi'})})}catch{$('st').textContent='リンクが途中で切れているようです。QRコードから入り直してください';return}
  send({t:'hi'});setInterval(()=>{send({t:'hi'});push();status()},3000)})();
 }
 </script></body></html>

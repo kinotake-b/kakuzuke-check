@@ -13,7 +13,14 @@ function start(){if(clients)return;clients=[];if(!window.mqtt)return;
   c.on('connect',()=>{for(const[t,s]of subs){c.subscribe(t,{qos:0},()=>s.up())}});
   c.on('message',(t,p)=>subs.get(t)?.got(new Uint8Array(p)));c.on('error',()=>{});clients.push(c)}}
 /* side: 自分の側の名前, peer: 相手の側の名前 */
-window.KZ={rnd,connected:()=>!!clients?.some(c=>c.connected),
+const EC={name:'ECDH',namedCurve:'P-256'};
+window.KZ={rnd,
+ pair:()=>crypto.subtle.generateKey(EC,false,['deriveKey']),
+ pubOf:async p=>b64(new Uint8Array(await crypto.subtle.exportKey('raw',p.publicKey))),
+ shared:async(priv,pub)=>crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('raw',un64(pub),EC,false,[])},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']),
+ async seal(k,o){const iv=crypto.getRandomValues(new Uint8Array(12));return b64(iv)+'.'+b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o)))))},
+ async unseal(k,t){const[a,b]=t.split('.');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(a)},k,un64(b))))},
+ connected:()=>!!clients?.some(c=>c.connected),
  async open({room,key,side,peer,onmsg,onup}){
   const k=await crypto.subtle.importKey('raw',un64(key),'AES-GCM',false,['encrypt','decrypt']);
   const inT=`kkz1/${room}/${side}`,outT=`kkz1/${room}/${peer}`;
