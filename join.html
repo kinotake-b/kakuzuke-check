@@ -4,7 +4,7 @@
 <title>格付けチェックに参加</title>
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="slides.css?v=9">
+<link rel="stylesheet" href="slides.css?v=10">
 <style>
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;color-scheme:light;--bg:#f5f6f3;--fg:#1f1b1e;background:var(--bg);color:var(--fg);font:700 17px/1.55 'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif}
@@ -27,7 +27,7 @@ input{width:100%;min-height:56px;font-size:20px;border:0;border-bottom:3px solid
 .big{font-size:76px;line-height:1.1}.push{margin-top:auto}
 #net{position:sticky;top:0;background:#ffd84a;color:#1f1b1e;padding:8px 20px;text-align:center}[hidden]{display:none!important}
 #nav{position:sticky;bottom:0;display:flex;background:#1f1b1e;color:#f5f6f3;padding-bottom:env(safe-area-inset-bottom);z-index:3}
-#nav button{flex:1;border:0;border-radius:0;border-top:4px solid transparent;min-height:56px;padding:4px;font-size:16px}#nav [aria-current]{border-top-color:#f5f6f3}#nav .now{background:#ffd84a;color:#1f1b1e}
+#nav button{flex:1;border:0;border-radius:0;border-top:4px solid transparent;min-height:56px;padding:4px;font-size:16px}#nav:has(button:nth-child(5)) button{font-size:14px;padding:4px 1px}#nav [aria-current]{border-top-color:#f5f6f3}#nav .now{background:#ffd84a;color:#1f1b1e}
 #app.vw{max-width:none;padding:0}#app.vw #scr{flex:1;display:flex;flex-direction:column;container-type:inline-size;min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px - env(safe-area-inset-bottom))}
 #app .s{flex:1;height:auto;overflow:visible}.s.sb .scroll{flex:none}.ord{font-size:18px;letter-spacing:.06em;text-align:right;overflow-wrap:anywhere}
 .role{border-top:2px solid var(--fg);padding-top:16px;display:grid;gap:10px;margin-top:10px}
@@ -35,33 +35,34 @@ input{width:100%;min-height:56px;font-size:20px;border:0;border-bottom:3px solid
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles button{min-height:92px;border:0;text-align:left;font-size:15px}.tiles .d{display:block;font-size:20px}
 .go{min-height:112px;font-size:30px}select{font:inherit;color:inherit;width:100%;min-height:52px;background:transparent;border:2px solid var(--fg);border-radius:4px;padding:6px 10px}.warn{background:#ffd84a;color:#1f1b1e;padding:10px 14px}
 </style></head><body><div id="net" role="status" hidden></div><main id="app"><p>読み込んでいます</p></main><nav id="nav" aria-label="画面の切り替え" hidden></nav>
-<script src="mqtt.min.js"></script><script src="art.js?v=9"></script><script src="net.js?v=9"></script><script src="slides.js?v=9"></script>
+<script src="mqtt.min.js"></script><script src="art.js?v=10"></script><script src="net.js?v=10"></script><script src="slides.js?v=10"></script>
 <script>
 {
 const app=$('app'),[room,key]=location.hash.slice(1).split('.');
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let cid=get('kkz-cid');if(!cid){cid=rid()+rid();set('kkz-cid',cid)}
 const D=get('kkz-'+room,{});D.draft||={};D.sent||={};const keep=()=>set('kkz-'+room,D);
-let st=null,net=null,last=0,edit=false,rename=false,shown='',tab=D.ckey?'ctl':D.akey?'slide':'ans',ct=null,cnet=null,ask='',err='',seenQ='';const pics={},want={};
-const me=()=>st?.players.find(p=>p.c===cid);
+let st=null,net=null,last=0,edit=false,rename=false,shown='',tab=D.ckey?'ctl':D.akey?'slide':'ans',ct=null,cnet=null,ask='',err='',seenQ='',cand=null,away=0;const pics={},want={};
+const me=()=>away&&Date.now()-away<9000?null:st?.players.find(p=>p.c===cid);
 const send=o=>net?.send({...o,c:cid});
-function nav(){const p=me(),on=st&&!ask&&!rename&&(p||D.ckey||D.akey);$('nav').hidden=!on;if(!on)return;const need=p&&st.phase==='ans'&&(!D.sent[st.item.id]||edit);
- const h=[...(D.ckey?[['ctl','進行']]:[]),...(D.akey?[["key","正解の入力"]]:[["ans",need?"回答する":"回答"]]),['slide','スライド'],['score','得点表']].map(([k,n])=>`<button data-tab="${k}"${tab===k?' aria-current="page"':need&&k==='ans'?' class="now"':''}>${n}</button>`).join('');if($('nav').innerHTML!==h)$('nav').innerHTML=h}
+function nav(){const p=me(),on=st&&!ask&&!cand&&!rename&&(p||D.ckey||D.akey);$('nav').hidden=!on;if(!on)return;const need=p&&st.phase==='ans'&&(!D.sent[st.item.id]||edit);
+ const h=[...(D.ckey?[['ctl','進行']]:[]),...(D.akey?[["key","正解の入力"]]:[["ans",need?"回答する":"回答"]]),['slide','スライド'],['score','得点表'],...(st.view?.items.some(x=>x.revealed&&x.ready)?[['sum','正解']]:[])].map(([k,n])=>`<button data-tab="${k}"${tab===k?' aria-current="page"':need&&k==='ans'?' class="now"':''}>${n}</button>`).join('');if($('nav').innerHTML!==h)$('nav').innerHTML=h}
 function paint(c){if(c==='v'){const x=getComputedStyle(app.querySelector('.s')).backgroundColor;document.body.style.background=x;return}document.body.style.background='';const w=c&&wine(col(c));document.body.style.setProperty('--bg',c?col(c):'#f5f6f3');document.body.style.setProperty('--fg',w?'#f5f6f3':'#1f1b1e')}
 const top_=p=>`<div class="top"><span>${e(p.name)}</span><button data-re>名前・役割</button></div>`;
 const pinView=()=>`<h1>${ask==='key'?'正解を入れる':'進行役で入る'}</h1><form id="pf"><label for="pin">${ask==='key'&&!st?.judge?'合言葉を決める（数字4桁）':'合言葉（数字4桁）'}</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="main" style="margin-top:18px">入る</button></form><p id="perr" role="alert">${e(err)}</p><p>${ask!=='key'?'合言葉は、進行画面の「進行役と正解係」に出ます。':st?.judge?'正解係はもう決まっています。その人が決めた合言葉を入れてください。':'答えを知っている人だけの画面です。入ると、この人が正解係になります。合言葉は、ほかの人に見せないでください。'}</p><button data-back>もどる</button>`;
 const ctlView=()=>!ct?'<h1>進行</h1><p>進行画面につないでいます。</p>':`<p>いま映っているもの</p><h1>${e(ct.now)}</h1>${ct.warn?`<p class="warn">${e(ct.warn)}</p>`:''}${ct.left?`<p>${ct.left.length?`まだ答えていない人：${e(ct.left.join('、'))}`:'全員の答えがそろいました'}</p>`:''}${ct.cur==='pick'?`<p>次に出す品目を押す</p><div class="tiles">${ct.pick.map(x=>`<button data-pk="${e(x[0])}" style="background:${col(x[2])};${wine(x[2])?'color:#f5f6f3':''}"><span class="d">${nm(x[1])}</span>${Number(x[3])}種類</button>`).join('')}</div>`:''}<button class="${ct.cur==='pick'?'push':'main go push'}" data-cmd="next" ${ct.nd?'disabled':''}>${e(ct.next)}</button>${ct.cur!=='pick'&&ct.pick.length?'<button data-topick>品目を選び直す</button>':''}${ct.after&&ct.cur!=='pick'?`<p>次は「${e(ct.after)}」</p>`:''}<button data-cmd="prev" ${ct.pd?'disabled':''}>前へ</button><label>スライドを選ぶ<select id="jump">${ct.list.map(x=>`<option value="${e(x[0])}"${x[0]===ct.cur?' selected':''}>${e(x[1])}</option>`).join('')}</select></label>`;
 /* 進行画面から届いた、見せてよい分だけを描く */
-function load(){const v=st.view;S={now:v.now,played:v.played,players:v.players,answers:structuredClone(v.answers),room:null,items:v.items.map(it=>({...it,photo:pic(it.id,it.photo),samples:it.samples.map(x=>({...x,photo:pic(it.id+'/'+x.mark,x.photo)}))}))};cur=v.cur;step=v.step}
+function load(){const v=st.view;S={me:me()?.id||'',now:v.now,played:v.played,players:v.players,answers:structuredClone(v.answers),room:null,items:v.items.map(it=>({...it,photo:pic(it.id,it.photo),samples:it.samples.map(x=>({...x,photo:pic(it.id+'/'+x.mark,x.photo)}))}))};cur=v.cur;step=v.step}
 function pic(id,t){if(!t)return'';if(pics[t])return pics[t];if(!want[t]||Date.now()-want[t]>6000){want[t]=Date.now();send({t:'img',id})}return''}
+const candView=()=>`<h1>${e(cand.name)}</h1><p>この名前で入りますか？${cand.used?'いま、別のスマホで参加中の名前です。自分の名前でなければ、もどってください。':''}</p><button class="main" data-yes>${e(cand.name)}で入る</button><button data-no>もどる</button>`;
 function view(){const p=me(),it=st?.item;
- if(ask)return['',pinView()];
+ if(ask)return['',pinView()];if(cand)return['',candView()];
  if(D.akey&&tab==='ans')tab='slide';if(st&&tab==='ctl'&&D.ckey)return['',ctlView()];
- if(st?.view&&(p||D.ckey||D.akey)&&!rename&&tab!=='ans'){load();return['v',`<div id="scr">${tab==='slide'?slideHTML(false,true):`<section class="s sb"><h2>得点表</h2>${S.items.some(open_)?`<div class="scroll">${boardHTML(false)}</div><p class="fine">右上がその品目の点、下がここまでの合計です。</p>`:'<p class="sub" style="margin-top:14px">正解が発表されると、ここに点数が出ます。</p>'}</section>`}</div>`]}
+ if(tab==='sum'&&!st?.view?.items.some(x=>x.revealed))tab='slide';if(st?.view&&(p||D.ckey||D.akey)&&!rename&&tab!=='ans'){load();return['v',`<div id="scr">${tab==='slide'?slideHTML(false,true):tab==='sum'?recapHTML(true):`<section class="s sb"><h2>得点表</h2>${S.items.some(open_)?`<div class="scroll">${boardHTML(false)}</div><p class="fine">右上がその品目の点、下がここまでの合計です。</p>`:'<p class="sub" style="margin-top:14px">正解が発表されると、ここに点数が出ます。</p>'}</section>`}</div>`]}
  if(!room||!key)return['','<h1>格付けチェック</h1><p>進行役の画面に出ているQRコードを、カメラで読み取ってください。</p>'];
  if(!st)return['','<h1>格付けチェック</h1><p>進行役の画面につないでいます。進行役の画面が開いているか確かめてください。</p>'];
  if(!p||rename){const free=st.players.filter(x=>x.name&&x.c!==cid);
-  return['',`<h1>${rename?'名前を変える':'参加する'}</h1><form id="f"><label for="name">名前</label><input id="name" maxlength="12" autocomplete="nickname" value="${e(p?.name||'')}"><button class="main" style="margin-top:18px">${rename?'この名前にする':'この名前で参加する'}</button></form>${!rename&&free.length?`<p>もう名前がある人は、自分の名前を押す</p><div class="names">${free.map(x=>`<button data-pid="${e(x.id)}">${e(x.name)}${x.c?'（参加中）':''}</button>`).join('')}</div>`:''}${rename?'<button data-cancel>やめる</button>':''}${D.akey?'':`<div class="role"><p>役割がある人</p>${D.ckey?'':'<button data-role="host">進行役で入る</button>'}<button data-role="key">正解を入れる</button></div>`}`]}
+  return['',`<h1>${rename?'名前を変える':'参加する'}</h1><form id="f"><label for="name">名前</label><input id="name" maxlength="12" autocomplete="nickname" value="${e(p?.name||'')}"><button class="main" style="margin-top:18px">${rename?'この名前にする':'この名前で参加する'}</button></form>${!rename&&free.length?`<p>もう名前がある人は、自分の名前を押す</p><div class="names">${free.map(x=>`<button data-pid="${e(x.id)}">${e(x.name)}${x.c?'（参加中）':''}</button>`).join('')}</div>`:''}${rename?'<button data-cancel>やめる</button><button data-leave>この名前は自分ではない（選び直す）</button>':''}${D.akey?'':`<div class="role"><p>役割がある人</p>${D.ckey?'':'<button data-role="host">進行役で入る</button>'}<button data-role="key">正解を入れる</button></div>`}`]}
  const h=top_(p),R=st.res?.[p.id];
  if(st.phase==='wait'&&st.view?.items.some(x=>x.revealed))return['',h+'<h1>次の品目を待っています</h1><p>始まると、この画面に答えるボタンが出ます。</p>'];if(st.phase==='wait')return['',h+`<h1>参加できました</h1><p>始まると、この画面に答えるボタンが出ます。全${Number(st.n)}問です。</p>`];
  if(st.phase==='soon')return['',h+'<h1>結果発表</h1><p>前の画面を見てください。</p>'];
@@ -82,11 +83,14 @@ let pend=null;async function sendPin(v){if(!st?.pub){err='進行画面とつな�
  send({t:'pin',n:pend.n,pub:await KZ.pubOf(kp),d:await KZ.seal(k,{pin:v,role:ask==='key'?'key':'host'})})}
 async function gotPin(m){if(!pend||m.c!==cid||m.n!==pend.n)return;const p=pend;pend=null;if(!m.ok){err=m.lock?'間違いが続いたので、1分待ってください。':'合言葉が違います。';if($('perr'))$('perr').textContent=err;return}
  const{key:k2}=await KZ.unseal(p.k,m.d);ask='';err='';if(p.role==='key'){D.akey=k2;keep();if(me())await send({t:'bye'});location.href='admin.html#'+[room,k2,key].join('.');return}D.ckey=k2;keep();tab='ctl';shown='';$('pin')?.blur();await openCtl();draw()}
-app.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='pf'){const v=$('pin').value.normalize('NFKC').replace(/\D/g,'');if(v.length===4)sendPin(v);else $('perr').textContent='数字4桁を入れてください。';return}const v=$('name').value.trim();if(!v){$('name').focus();return}rename=false;D.name=v;keep();send({t:'join',name:v});ev.submitter?.focus();$('name')?.blur();setTimeout(draw,50)});
+app.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='pf'){const v=$('pin').value.normalize('NFKC').replace(/\D/g,'');if(v.length===4)sendPin(v);else $('perr').textContent='数字4桁を入れてください。';return}const v=$('name').value.trim();if(!v){$('name').focus();return}rename=false;away=0;D.name=v;keep();send({t:'join',name:v});ev.submitter?.focus();$('name')?.blur();setTimeout(draw,50)});
 app.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset,it=st?.item;
  if(d.role){ask=d.role;rename=false;$('name')?.blur();err='';shown='';draw();$('pin').focus();return}if('back'in d){ask='';$('pin').blur();shown='';draw();return}if(d.cmd){cmd({do:d.cmd});return}if(d.pk){cmd({do:'pick',id:d.pk});return}if('topick'in d){cmd({do:'goto',k:'pick'});return}
  if('re'in d){rename=true;draw()}else if('cancel'in d){rename=false;$('name')?.blur();shown='';draw()}
- else if(d.pid){send({t:'join',pid:d.pid})}
+ else if(d.pid){const x=st.players.find(y=>y.id===d.pid);cand={id:d.pid,name:x?.name||'',used:x?.c};$('name')?.blur();shown='';draw();scrollTo(0,0)}
+ else if('no'in d){cand=null;shown='';draw()}
+ else if('yes'in d){D.sent={};D.draft={};keep();away=0;send({t:'join',pid:cand.id});cand=null;rename=false;shown='';draw()}
+ else if('leave'in d){send({t:'leave'});D.sent={};D.draft={};keep();away=Date.now();rename=false;$('name')?.blur();shown='';draw();setTimeout(()=>{if(away)send({t:'leave'})},900)}
  else if('edit'in d){edit=true;D.draft[it.id]=D.sent[it.id].a;draw()}
  else if(d.m){const M=[...it.marks];let a=[...(D.draft[it.id]||'')].filter(m=>M.includes(m)).join('');if(a.includes(d.m))a=a.replace(d.m,'');else{a+=d.m;if(a.length===M.length-1)a+=M.find(m=>!a.includes(m))}D.draft[it.id]=a;keep();draw();app.querySelector(`[data-m="${d.m}"]`)?.focus({preventScroll:true})}
  else if('send'in d){edit=false;D.sent[it.id]={a:D.draft[it.id],m:Date.now()};keep();push();draw();scrollTo(0,0)}});

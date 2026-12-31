@@ -131,3 +131,19 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .vw .s{padding-bottom:34px}.vw .race{min-height:calc(var(--n)*52px);flex:1 0 auto}.vw .cv .r{min-height:230px;flex:1}.vw .cv .l{flex:none;padding:34px 24px 20px}.vw .cv .who{margin-top:18px;font-size:16px}
 .vw .q .pic{min-height:200px;height:38vh;flex:1 0 auto}.vw .rv,.vw .ans{flex:1 0 auto}.vw .rv>div{flex:1 0 auto}.vw .li{gap:14px;flex:1 0 auto}
 .rv .g{overflow-wrap:anywhere}
+/* これまでの正解 */
+.pkh{display:flex;align-items:center;gap:calc(3*var(--u))}.pkh button{color:inherit;font-size:max(15px,calc(1.7*var(--u)))}
+.rc{padding:0}.rg{flex:1;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-template-rows:repeat(var(--m),minmax(0,1fr));gap:calc(.5*var(--u))}
+.rp{color:#1f1b1e;padding:calc(1.4*var(--u)) calc(2*var(--u)) calc(1*var(--u));display:flex;flex-direction:column;min-height:0}.rp.w{color:#f5f6f3}
+.rh{display:flex;align-items:baseline;gap:calc(1.8*var(--u))}.rh h2{font-size:calc(2.7*var(--u));flex:none}.rh p{font-size:calc(1.35*var(--u));line-height:1.3}
+.rp ol{list-style:none;margin:calc(.7*var(--u)) 0 0;padding:0;flex:1;display:flex;flex-direction:column;min-height:0}
+.rp li{flex:1;min-height:0;display:flex;align-items:center;gap:calc(1*var(--u));border-top:2px solid currentColor;font-size:calc(1.55*var(--u));line-height:1.15}
+.rp li.t1{flex:1.55;font-size:calc(2.15*var(--u))}.rp li span{width:2.4em;flex:none}.rp li b{background:#1f1b1e;color:var(--k);width:1.7em;text-align:center;line-height:1.55;flex:none}.rp.w li b{background:#f5f6f3}
+.rp li i{width:calc(4.6*var(--u));align-self:stretch;flex:none;position:relative;margin:2px 0}.rp li i img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.rp li em{flex:1;font-style:normal;overflow-wrap:anywhere}.rp li strong{flex:none}
+.rg[style*="--c:3"] .rh,.rg[style*="--c:4"] .rh{display:block}.rg[style*="--c:4"] .rp{padding:calc(1*var(--u))}.rg[style*="--c:4"] li{font-size:calc(1.2*var(--u));gap:calc(.6*var(--u))}.rg[style*="--c:4"] li.t1{font-size:calc(1.4*var(--u))}.rg[style*="--c:4"] li i{width:calc(2.6*var(--u))}.rg[style*="--c:4"] .rh h2{font-size:calc(2*var(--u))}
+.vw .rc{padding:0}.vw .rg{display:flex;flex-direction:column;gap:6px}.vw .rp{padding:18px 16px}.vw .rh{display:block}.vw .rh h2{font-size:26px}.vw .rh p{font-size:14px}.vw .rp li{min-height:46px;font-size:15px;gap:8px}.vw .rp li.t1{min-height:62px;font-size:18px}.vw .rp li i{width:38px}
+/* 回答一覧: 選んだ順に左から */
+.od{display:flex;gap:calc(.6*var(--u));flex-wrap:wrap}.od .pt{width:max(34px,calc(4.6*var(--u)));height:max(34px,calc(4.6*var(--u)));font-size:max(19px,calc(2.7*var(--u)))}.od .pt:first-child{outline:3px solid var(--line);outline-offset:3px;margin-right:6px}
+.many .od .pt{width:calc(3.5*var(--u));height:calc(3.5*var(--u));font-size:calc(2.1*var(--u))}
+.ans .fx{width:auto!important;height:auto!important;min-height:44px;padding:2px 10px!important;font:700 14px/1.2 'Zen Kaku Gothic New',sans-serif!important;opacity:.65;border-width:1px}
+.vw .rh .mine{font-size:17px;margin-top:4px}

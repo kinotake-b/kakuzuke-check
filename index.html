@@ -4,7 +4,7 @@
 <title>格付けチェック</title>
 <meta name="robots" content="noindex"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="slides.css?v=9">
+<link rel="stylesheet" href="slides.css?v=10">
 <style>
 :root{color-scheme:light dark;--ink:#1f1b1e;--paper:#f5f6f3;--bg:light-dark(#f5f6f3,#1a171a);--fg:light-dark(#1f1b1e,#f1f0ee);--line:light-dark(#1f1b1e,#6d666b);--soft:light-dark(#e4e6e0,#302b30);--red:light-dark(#a3172b,#ff8f97)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -83,7 +83,7 @@ details{border-top:2px solid var(--line);padding-top:6px}summary{font-weight:700
 <dialog id="ed" aria-labelledby="edt"></dialog>
 <dialog id="kd" aria-label="正解を入力する画面"></dialog>
 <div id="toast" role="status" popover="manual" hidden></div>
-<script src="mqtt.min.js"></script><script src="qrcode.js"></script><script src="art.js?v=9"></script><script src="net.js?v=9"></script><script src="slides.js?v=9"></script>
+<script src="mqtt.min.js"></script><script src="qrcode.js"></script><script src="art.js?v=10"></script><script src="net.js?v=10"></script><script src="slides.js?v=10"></script>
 <script>
 {
 let ready=false,view='board',stale=false,edId=null;
@@ -102,7 +102,9 @@ const idb=new Promise((o,n)=>{const q=indexedDB.open('kakuzuke',1);q.onupgradene
 let lt;let dead=false;function ls(){if(dead)return;pub();clearTimeout(lt);lt=setTimeout(async()=>{try{const t=(await idb).transaction('kv','readwrite');t.objectStore('kv').put(structuredClone(S),'game2');t.oncomplete=()=>{if(/保存/.test($('note').textContent))note('')};t.onerror=t.onabort=()=>note('この端末に保存できませんでした。画面を閉じずに続けてください。')}catch{note('この端末に保存できませんでした。画面を閉じずに続けてください。')}},120)}
 /* 古い版のタブが残っていても上書きされないよう、保存先を分ける */
 const load1=async k=>{const t=(await idb).transaction('kv').objectStore('kv').get(k);return new Promise((o,n)=>{t.onsuccess=()=>o(t.result);t.onerror=n})};
-const load=async()=>(await load1('game2'))||load1('game');
+/* 進んでいるほうの記録を使う。古い版で進めたゲームも、開き直して続けられる */
+const far=d=>d?.items?d.items.reduce((n,i)=>n+(i.revealed?100:0)+Object.values(d.answers?.[i.id]||{}).filter(Boolean).length,1):0;
+const load=async()=>{const a=await load1('game2'),b=await load1('game');return far(b)>far(a)&&(!a||a.room?.id===b.room?.id)?b:a||b};
 const save=()=>ls(),put=()=>ls(),saveAns=()=>ls();
 
 function later(){const a=document.activeElement;if($('ed').open||(a&&/INPUT|SELECT/.test(a.tagName))){stale=true;return}stale=false;render()}
@@ -121,10 +123,10 @@ function drawStage(anim){const all=slides();let i=all.findIndex(s=>s.k===cur);if
  $('jump').innerHTML=all.map(x=>`<option value="${e(x.k)}"${x.k===cur?' selected':''}>${e(x.n)}</option>`).join('');
  $('prev').disabled=!i&&!step;$('next').disabled=i===all.length-1&&step>=steps(s);
  $('next').textContent=nextLabel(s)}
-function goto(k){const s=slides().find(x=>x.k===k);if(!s)return;cur=k;step=(s.t==='rv'||s.t==='in')&&s.it.revealed?steps(s):0;drawStage()}
+function goto(k){const s=slides().find(x=>x.k===k);if(!s)return;S.fix='';cur=k;step=(s.t==='rv'||s.t==='in')&&s.it.revealed?steps(s):0;drawStage()}
 /* 品目を選ぶ。選びかけの品目は、答えを残したまま選び直せる */
 function pick(id){const it=S.items.find(x=>x.id===id);if(!it||it.revealed)return;S.now=id;S.played=[...doneItems().map(x=>x.id),id];ls();goto('q:'+id)}
-function move(d){const all=slides(),i=all.findIndex(s=>s.k===cur),s=all[i];if(d>0&&s.t==='rv'&&!s.it.ready)return goto('pick');
+function move(d){const all=slides(),i=all.findIndex(s=>s.k===cur),s=all[i];if(d>0&&s.t==='rv'&&!s.it.ready)return goto('pick');const left=S.items.some(x=>!x.revealed);if(s.k==='pick'&&d>0)return goto('fin');if(s.k==='sum'){if(d>0)return goto(left?'pick':'fin');if(left)return goto('pick')}
  if(d>0&&step<steps(s)){step++;if(s.k==='fin'){finUntil=Date.now()+raceTime();setTimeout(pub,raceTime()+50)}if(s.t==='rv'&&step===steps(s)&&!s.it.revealed){s.it.revealed=true;save('items',s.it)}drawStage(true);return}
  if(d<0&&step>0){step--;drawStage();return}
  if(all[i+d])goto(all[i+d].k)}
@@ -188,9 +190,9 @@ $('board').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
  else if(d.dp){const i=S.players.findIndex(p=>p.id===d.dp),p=S.players[i];S.players.splice(i,1);put('players/'+p.id,null);render();toast(`${pn(p,i)}を外しました`,()=>{S.players.splice(i,0,p);save('players',p)})}
  else if('clear'in d){const A=structuredClone(S.answers),R=shown().map(i=>i.id);S.items.forEach(i=>{if(i.revealed){i.revealed=false;save('items',i)}});for(const k in S.answers)put('answers/'+k,null);S.answers={};const PL=S.played;S.played=[];S.now='';render();
   toast('答えと点数を消しました',()=>{S.answers=A;S.played=PL;for(const k in A)saveAns(k);S.items.forEach(i=>{if(R.includes(i.id)){i.revealed=true;save('items',i)}})})}});
-$('screen').addEventListener('click',ev=>{const c=ev.target.closest('button[data-copy]');if(c)return copy(c.dataset.copy);const pk=ev.target.closest('button[data-pick]');if(pk)return pick(pk.dataset.pick);const b=ev.target.closest('button[data-a]');if(!b)return;const it=slides().find(s=>s.k===cur)?.it;if(!it)return;const A=ansOf(it.id),p=b.dataset.a,k=b.dataset.k,n=it.samples.length;let a=A[p]||'';
+$('screen').addEventListener('click',ev=>{const c=ev.target.closest('button[data-copy]');if(c)return copy(c.dataset.copy);const pk=ev.target.closest('button[data-pick]');if(pk)return pick(pk.dataset.pick);if(ev.target.closest('button[data-sum]'))return goto('sum');const fx=ev.target.closest('button[data-fx]');if(fx){S.fix=fx.dataset.fx+slides().find(s=>s.k===cur).it.id;drawStage();return}const b=ev.target.closest('button[data-a]');if(!b)return;const it=slides().find(s=>s.k===cur)?.it;if(!it)return;const A=ansOf(it.id),p=b.dataset.a,k=b.dataset.k,n=it.samples.length;let a=A[p]||'';
  if(a.includes(k))a=a.replace(k,'');else{a+=k;if(a.length===n-1)a+=marks(it).find(m=>!a.includes(m))}
- A[p]=a;saveAns(it.id);drawStage();document.querySelector(`[data-a="${CSS.escape(p)}"][data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})});
+ A[p]=a;if(a.length>=n)S.fix='';saveAns(it.id);drawStage();document.querySelector(`[data-a="${CSS.escape(p)}"][data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})});
 const setPh=(id,f)=>{const it=S.items.find(x=>x.id===id);if(it)photo(f,p=>{it.photo=p;save('items',it);render()})};
 $('screen').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.iph){const f=t.files[0];t.blur();setPh(t.dataset.iph,f)}});
 addEventListener('dragover',ev=>ev.preventDefault());
@@ -245,9 +247,11 @@ function fromPhone(m){if(dead||!ready||!m||typeof m.c!=='string'||!m.c||m.c.leng
  if(m.t==='hi'){pub();return}if(m.t==='img')return sendImg(m);if(m.t==='pin')return fromPin(m);
  let p=S.players.find(x=>x.cid===m.c);
  if(m.t==='join'){const name=String(m.name||'').trim().slice(0,12);
-  const pick=S.players.find(x=>x.id===m.pid);if(pick&&pick!==p){if(p)delete p.cid;p=pick;p.cid=m.c}
+  const pick=S.players.find(x=>x.id===m.pid);if(pick&&pick!==p){if(p)delete p.cid;p=pick;if(p.cid)p.prev=p.cid;p.cid=m.c}
   if(!p&&name){p=S.players.find(x=>!x.cid&&x.name===name)||S.players.find(x=>!x.cid&&!x.name);if(!p){if(S.players.length>=20)return;p={id:rid(),name:'',ord:(S.players.at(-1)?.ord||0)+1};S.players.push(p)}p.cid=m.c}
   if(p&&name)p.name=name;ls();later();return}
+ /* 名前の選び間違い: 名前と答えは残し、前に使っていたスマホがあれば返す */
+ if(m.t==='leave'){if(p){if(p.prev)p.cid=p.prev;else delete p.cid;delete p.prev;ls();later()}return}
  if(m.t==='bye'){if(p){const used=S.items.some(it=>ansOf(it.id)[p.id]);if(used)delete p.cid;else{delete p.cid;p.name=''}ls();later()}return}
  if(m.t==='ans'&&p){const s=slides().find(x=>x.k===cur),it=s?.it;if(!it||it.id!==m.item||state().phase!=='ans')return pub();
   const M=marks(it),a=String(m.a||'');if(a.length!==M.length||new Set(a).size!==a.length||[...a].some(x=>!M.includes(x)))return;
