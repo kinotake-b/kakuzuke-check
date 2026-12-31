@@ -2,10 +2,10 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>これまでの正解</title><meta name="robots" content="noindex"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="slides.css?v=12">
-<style>*{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;background:#1f1b1e;color:#f5f6f3;font:700 17px/1.5 'Zen Kaku Gothic New','Hiragino Sans',sans-serif}#v{height:100%;container-type:size}#v.vw{height:auto;container-type:inline-size}.none{padding:12vh 8vw;font-size:24px}#bar{position:fixed;right:10px;bottom:10px;display:flex;gap:8px}#bar button,dialog button{font:inherit;font-size:14px;min-height:44px;padding:4px 12px;background:#1f1b1e;color:#f5f6f3;border:2px solid #f5f6f3;border-radius:4px;cursor:pointer}:fullscreen #bar{display:none}[hidden]{display:none!important}dialog{background:#f5f6f3;color:#1f1b1e;border:0;border-radius:4px;padding:28px;max-width:560px;width:calc(100% - 32px)}dialog::backdrop{background:rgb(0 0 0/.6)}dialog h1{font:400 26px/1.3 'Dela Gothic One',sans-serif;margin:0 0 18px}#who{display:flex;flex-wrap:wrap;gap:10px}#who button{font-size:18px}dialog p{min-height:1.5em;margin:14px 0}</style>
-</head><body><div id="v"><p class="none">読み込んでいます</p></div><div id="bar"><button id="sv">結果を画像で保存</button><button id="fs">全画面</button></div><dialog id="dg"><h1>誰の結果を保存しますか？</h1><div id="who"></div><p id="ms" role="status"></p><button id="dx">閉じる</button></dialog>
-<script src="art.js?v=12"></script><script src="slides.js?v=12"></script><script src="card.js?v=12"></script>
+<link rel="stylesheet" href="slides.css?v=13">
+<style>*{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;background:#1f1b1e;color:#f5f6f3;font:700 17px/1.5 'Zen Kaku Gothic New','Hiragino Sans',sans-serif}#v{height:100%;container-type:size}#v.vw{height:auto;container-type:inline-size}.none{padding:12vh 8vw;font-size:24px}#bar{position:fixed;right:10px;bottom:10px;display:flex;gap:8px}#bar button,dialog button{font:inherit;font-size:14px;min-height:44px;padding:4px 12px;background:#1f1b1e;color:#f5f6f3;border:2px solid #f5f6f3;border-radius:4px;cursor:pointer}:fullscreen #bar{display:none}[hidden]{display:none!important}dialog{background:#f5f6f3;color:#1f1b1e;border:0;border-radius:4px;padding:28px;max-width:560px;width:calc(100% - 32px)}dialog::backdrop{background:rgb(0 0 0/.6)}dialog h1{font:400 26px/1.3 'Dela Gothic One',sans-serif;margin:0 0 18px}#who p{margin:16px 0 8px;min-height:0}#who div{display:flex;flex-wrap:wrap;gap:10px}#who button{font-size:18px}dialog p{min-height:1.5em;margin:14px 0}</style>
+</head><body><div id="v"><p class="none">読み込んでいます</p></div><div id="bar"><button id="sv">結果を画像で保存</button><button id="fs">全画面</button></div><dialog id="dg"><h1>何を保存しますか？</h1><div id="who"></div><p id="ms" role="status"></p><button id="dx">閉じる</button></dialog>
+<script src="art.js?v=13"></script><script src="slides.js?v=13"></script><script src="card.js?v=13"></script>
 <script>
 {
 /* 進行画面と同じブラウザの記録を読むだけの画面。何も書き込まず、スマホにも何も送らない */
@@ -19,8 +19,8 @@ draw();setInterval(draw,3000);addEventListener('resize',draw);
 /* 全画面ボタンは、触っていない間は消す */
 let ht;const wakeBtn=()=>{$('bar').hidden=false;clearTimeout(ht);ht=setTimeout(()=>$('bar').hidden=true,4000)};for(const t of['mousemove','touchstart','keydown'])addEventListener(t,wakeBtn);wakeBtn();
 /* 画像はこの端末の中で作る。記録は読むだけ */
-$('sv').onclick=()=>{$('ms').textContent='';$('who').innerHTML=S.items.some(open_)?act().map((p,i)=>`<button data-p="${e(p.id)}">${e(pn(p,i))}</button>`).join('')+'<button data-p="">全員まとめて1枚</button>':'';$('dg').showModal()};$('dx').onclick=()=>$('dg').close();
-$('who').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;$('ms').textContent='画像を作っています';try{const c=await cardOf(b.dataset.p),r=await saveCard(c);$('ms').textContent=r==='dl'?`「${c.name}」をダウンロードしました。`:''}catch{$('ms').textContent='画像を作れませんでした。もう一度押してください。'}};
+$('sv').onclick=()=>{$('ms').textContent='';$('who').innerHTML=S.items.some(open_)?`<p>全員で共通</p><div>${KINDS.slice(1).map(k=>`<button data-k="${k[0]}">${k[1]}</button>`).join('')}</div><p>1人分の結果</p><div>${act().map((p,i)=>`<button data-k="me" data-p="${e(p.id)}">${e(pn(p,i))}</button>`).join('')}</div>`:'';$('dg').showModal()};$('dx').onclick=()=>$('dg').close();
+$('who').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;$('ms').textContent='画像を作っています';try{const c=await cardOf(b.dataset.k,b.dataset.p||''),r=await saveCards([c]);$('ms').textContent=r==='dl'?`「${c.name}」をダウンロードしました。`:''}catch{$('ms').textContent='画像を作れませんでした。もう一度押してください。'}};
 $('fs').onclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{});
 }
 </script></body></html>
