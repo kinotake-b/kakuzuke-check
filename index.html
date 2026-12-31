@@ -4,7 +4,7 @@
 <title>格付けチェック</title>
 <meta name="robots" content="noindex"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="slides.css?v=5">
+<link rel="stylesheet" href="slides.css?v=6">
 <style>
 :root{color-scheme:light dark;--ink:#1f1b1e;--paper:#f5f6f3;--bg:light-dark(#f5f6f3,#1a171a);--fg:light-dark(#1f1b1e,#f1f0ee);--line:light-dark(#1f1b1e,#6d666b);--soft:light-dark(#e4e6e0,#302b30);--red:light-dark(#a3172b,#ff8f97)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -83,7 +83,7 @@ details{border-top:2px solid var(--line);padding-top:6px}summary{font-weight:700
 <dialog id="ed" aria-labelledby="edt"></dialog>
 <dialog id="kd" aria-label="正解を入力する画面"></dialog>
 <div id="toast" role="status" popover="manual" hidden></div>
-<script src="mqtt.min.js"></script><script src="qrcode.js"></script><script src="art.js?v=5"></script><script src="net.js?v=5"></script><script src="slides.js?v=5"></script>
+<script src="mqtt.min.js"></script><script src="qrcode.js"></script><script src="art.js?v=6"></script><script src="net.js?v=6"></script><script src="slides.js?v=6"></script>
 <script>
 {
 let ready=false,view='board',stale=false,edId=null;
@@ -99,7 +99,7 @@ function template(){S.players=Array.from({length:8},(_,i)=>({id:rid(),name:'',or
 /* 保存(この端末のブラウザの中) */
 const note=t=>{$('note').hidden=!t;$('note').textContent=t||''};
 const idb=new Promise((o,n)=>{const q=indexedDB.open('kakuzuke',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>o(q.result);q.onerror=()=>n(q.error)});idb.catch(()=>{});
-let lt;function ls(){pub();clearTimeout(lt);lt=setTimeout(async()=>{try{const t=(await idb).transaction('kv','readwrite');t.objectStore('kv').put(structuredClone(S),'game');t.oncomplete=()=>note('');t.onerror=t.onabort=()=>note('この端末に保存できませんでした。画面を閉じずに続けてください。')}catch{note('この端末に保存できませんでした。画面を閉じずに続けてください。')}},120)}
+let lt;let dead=false;function ls(){if(dead)return;pub();clearTimeout(lt);lt=setTimeout(async()=>{try{const t=(await idb).transaction('kv','readwrite');t.objectStore('kv').put(structuredClone(S),'game');t.oncomplete=()=>note('');t.onerror=t.onabort=()=>note('この端末に保存できませんでした。画面を閉じずに続けてください。')}catch{note('この端末に保存できませんでした。画面を閉じずに続けてください。')}},120)}
 const load=async()=>{const t=(await idb).transaction('kv').objectStore('kv').get('game');return new Promise((o,n)=>{t.onsuccess=()=>o(t.result);t.onerror=n})};
 const save=()=>ls(),put=()=>ls(),saveAns=()=>ls();
 
@@ -219,40 +219,40 @@ function forView(s){const items=S.items.map(it=>{const op=open_(it),rv=s.t==='rv
   return{id:it.id,name:it.name,art:it.art,color:it.color,mult:it.mult,ready:it.ready,revealed:it.revealed,photo:tag(it.photo),samples:op||rv?it.samples.map((x,j)=>op||j>=n-step?{mark:x.mark,name:x.name,price:x.price,photo:tag(x.photo)}:{mark:'?'}):marks(it).map(mark=>({mark}))}});
  const answers={};for(const it of S.items){const A=ansOf(it.id),see=open_(it)||(s.it===it&&(s.t==='rv'||(s.t==='in'&&online()&&step>0))),o=answers[it.id]={};for(const p in A)o[p]=see?A[p]:A[p].length>=it.samples.length?'?'.repeat(A[p].length):''}
  return{cur,step,items,answers,now:S.now||'',played:S.played||[],players:S.players.map(p=>({id:p.id,name:p.name,cid:p.cid?1:0}))}}
-const thumbs={};async function sendImg(m){const[id,k]=String(m.id).split('/'),it=S.items.find(x=>x.id===id);if(!it)return;
+const thumbs={},sent={};async function sendImg(m){const[id,k]=String(m.id).split('/'),it=S.items.find(x=>x.id===id);if(!it)return;
  const s=slides().find(x=>x.k===cur),j=it.samples.findIndex(x=>x.mark===k),p=k?(j>=0&&(open_(it)||(s?.it===it&&s.t==='rv'&&it.ready&&j>=it.samples.length-step))?it.samples[j].photo:''):it.photo;if(!p)return;
- const t=tag(p);thumbs[t]||=fetch(p).then(r=>r.blob()).then(b=>shrink(b,560,.68));try{pNet.send({t:'img',id:m.id,tag:t,photo:await thumbs[t]})}catch{delete thumbs[t]}}
+ const t=tag(p);if(Date.now()-(sent[t]||0)<3500)return;sent[t]=Date.now();/* 1回送れば全員に届く */thumbs[t]||=fetch(p).then(r=>r.blob()).then(b=>shrink(b,560,.68));try{pNet.send({t:'img',id:m.id,tag:t,photo:await thumbs[t]})}catch{delete thumbs[t]}}
 /* 進行役のリモコン */
 function ctl(){const all=slides(),i=Math.max(0,all.findIndex(x=>x.k===cur)),s=all[i],it=s.it;return{t:'ctl',v:Date.now(),cur,step,now:s.n,next:nextLabel(s),nd:i===all.length-1&&step>=steps(s),pd:!i&&!step,after:step<steps(s)?'':all[i+1]?.n||'',list:all.map(x=>[x.k,x.n]),pick:S.items.filter(x=>!x.revealed).map(x=>[x.id,x.name||'名前なし',x.color,x.samples.length]),
- left:it&&(s.t==='q'||s.t==='in')&&!open_(it)?S.players.map((p,j)=>(ansOf(it.id)[p.id]||'').length<it.samples.length?pn(p,j):'').filter(Boolean):null,warn:it&&!it.ready?'この品目は、正解がまだ入力されていません':''}}
-function fromCtl(m){if(!ready||!m)return;if(m.t==='hi'){cNet.send(ctl());return}if(m.t!=='cmd')return;
+ left:it&&(s.t==='q'||s.t==='in')&&!open_(it)?act().map((p,j)=>(ansOf(it.id)[p.id]||'').length<it.samples.length?pn(p,j):'').filter(Boolean):null,warn:it&&!it.ready?'この品目は、正解がまだ入力されていません':''}}
+function fromCtl(m){if(dead||!ready||!m)return;if(m.t==='hi'){cNet.send(ctl());return}if(m.t!=='cmd')return;
  if(m.cur!==cur||m.step!==step){cNet.send(ctl());return}if(view!=='stage')show('stage');
  if(m.do==='next'){if(!$('next').disabled)move(1)}else if(m.do==='prev'){if(!$('prev').disabled)move(-1)}else if(m.do==='goto')goto(m.k);else if(m.do==='pick')pick(m.id);pub()}
 /* 合言葉の確認。鍵は1人ずつ別の暗号で返す */
 let myPub='',pair=null,bad=[];
-async function fromPin(m){if(!pair)return;bad=bad.filter(t=>Date.now()-t<60000);const say=o=>pNet.send({t:'pinr',c:m.c,n:m.n,...o});
+async function fromPin(m){if(dead||!pair)return;bad=bad.filter(t=>Date.now()-t<60000);const say=o=>pNet.send({t:'pinr',c:m.c,n:m.n,...o});
  if(bad.length>=6)return say({ok:0,lock:1});let k,x;try{k=await KZ.shared(pair.privateKey,m.pub);x=await KZ.unseal(k,m.d)}catch{return say({ok:0})}
  const pin=String(x.pin),judge=x.role==='key';if(!/^\d{4}$/.test(pin))return say({ok:0});
  if(judge&&!S.room.apin){S.room.apin=pin;ls();if($('kd').open)$('kd').close();toast('正解係が入りました')}
  if(pin!==(judge?S.room.apin:S.room.pin)){bad.push(Date.now());return say({ok:0})}
  say({ok:1,d:await KZ.seal(k,{key:judge?S.room.akey:S.room.ckey})})}
-function pub(){if(!pNet||!ready||pt)return;pt=setTimeout(()=>{pt=0;pNet.send(state());cNet?.send(ctl())},80)}
-function fromPhone(m){if(!ready||!m||typeof m.c!=='string'||!m.c||m.c.length>40)return;
+function pub(){if(dead||!pNet||!ready||pt)return;pt=setTimeout(()=>{pt=0;pNet.send(state());cNet?.send(ctl())},80)}
+function fromPhone(m){if(dead||!ready||!m||typeof m.c!=='string'||!m.c||m.c.length>40)return;
  if(m.t==='hi'){pub();return}if(m.t==='img')return sendImg(m);if(m.t==='pin')return fromPin(m);
  let p=S.players.find(x=>x.cid===m.c);
  if(m.t==='join'){const name=String(m.name||'').trim().slice(0,12);
   const pick=S.players.find(x=>x.id===m.pid);if(pick&&pick!==p){if(p)delete p.cid;p=pick;p.cid=m.c}
   if(!p&&name){p=S.players.find(x=>!x.cid&&x.name===name)||S.players.find(x=>!x.cid&&!x.name);if(!p){if(S.players.length>=20)return;p={id:rid(),name:'',ord:(S.players.at(-1)?.ord||0)+1};S.players.push(p)}p.cid=m.c}
   if(p&&name)p.name=name;ls();later();return}
- if(m.t==='bye'){if(p){delete p.cid;ls();later()}return}
+ if(m.t==='bye'){if(p){const used=S.items.some(it=>ansOf(it.id)[p.id]);if(used)delete p.cid;else{delete p.cid;p.name=''}ls();later()}return}
  if(m.t==='ans'&&p){const s=slides().find(x=>x.k===cur),it=s?.it;if(!it||it.id!==m.item||state().phase!=='ans')return pub();
   const M=marks(it),a=String(m.a||'');if(a.length!==M.length||new Set(a).size!==a.length||[...a].some(x=>!M.includes(x)))return;
   const k=it.id+p.id;if(mids[k]>m.m)return;const same=ansOf(it.id)[p.id]===a;mids[k]=m.m;ansOf(it.id)[p.id]=a;ls();if(!same)later()}}
 /* 管理画面とのやりとり。品目の正解はここだけを通る */
 const forAdmin=()=>({t:'items',items:S.items.map(it=>({id:it.id,name:it.name,color:it.color,rev:it.rev||0,ready:it.ready,s:marks(it).map(k=>{const x=it.samples.find(y=>y.mark===k);return{mark:k,sid:x.sid||(x.sid=rid()),name:x.name,price:x.price,ph:x.photo?x.photo.length:0}})}))});
-const tellAdmin=()=>aNet?.send(forAdmin());
+const tellAdmin=()=>dead?0:aNet?.send(forAdmin());
 async function openAdmin(){aNet=await KZ.open({room:S.room.id+'a',key:S.room.akey,side:'h',peer:'p',onmsg:fromAdmin,onup:tellAdmin});tellAdmin()}
-function fromAdmin(m){if(!ready||!m)return;if(m.t==='hi')return tellAdmin();
+function fromAdmin(m){if(dead||!ready||!m)return;if(m.t==='hi')return tellAdmin();
  const it=S.items.find(x=>x.id===m.id);if(!it)return tellAdmin();
  if(m.t==='edit'&&Array.isArray(m.s)&&m.s.length>=2&&m.s.length<=L.length){if(m.rev<=(it.rev||0))return tellAdmin();
   const was=it.samples.length,old=new Map(it.samples.map(x=>[x.sid,x.photo]));
@@ -274,7 +274,11 @@ $('share').onclick=()=>{if(!S.room)return;$('kd').close();const u=link('join.htm
 $('kd').addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===$('kd')||b&&'x'in b.dataset)$('kd').close();else if(b?.dataset.copy)copy(b.dataset.copy);else if(b&&'qr'in b.dataset)$('share').click();else if(b&&'pin'in b.dataset){S.room.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);ls();openKey(true)}else if(b&&'kr'in b.dataset)resetKey()});
 
 /* 起動 */
-(async()=>{let d=null;try{d=await load()}catch{note('この端末では記録を残せません。画面を閉じずに使ってください。')}
+/* 進行画面は1つのタブだけで動かす。2つ開くと記録を上書きし合うため */
+const claim=steal=>new Promise(o=>{if(!navigator.locks)return o(true);navigator.locks.request('kkz-host',steal?{steal:true}:{ifAvailable:true},l=>{o(!!l);return l?new Promise(()=>{}):undefined}).catch(()=>{dead=true;ready=false;blocked('進行画面を別のタブに移しました','このタブは閉じてください。')})});
+function blocked(a,b,btn){$('stage').hidden=true;$('board').hidden=false;$('top').hidden=true;$('ed').close();$('kd').close();$('board').innerHTML=`<div class="empty"><h2>${a}</h2><p>${b}</p>${btn?'<button class="main" id="use">このタブで進行する</button>':''}</div>`}
+(async()=>{if(!await claim()){blocked('進行画面は、別のタブで開いています','同時に2つ使うと記録が上書きされるため、1つだけにしてください。',1);await new Promise(o=>$('use').onclick=ev=>{ev.stopPropagation();o()});await claim(true);$('top').hidden=false}
+ let d=null;try{d=await load()}catch{note('この端末では記録を残せません。画面を閉じずに使ってください。')}
  if(d?.items){S.players=d.players;S.items=d.items;S.answers=d.answers||{};S.room=d.room;S.ver=d.ver;S.now=d.now||'';S.played=d.played||[];
   /* 前の版で始めていた端末にも、アイスを足す */
   if(!(S.ver>=2)){if(!S.items.some(i=>i.name==='アイス')){const b=S.items.findIndex(i=>i.name==='牛肉'),at=b<0?S.items.length:b;S.items.splice(at,0,mkItem('アイス','ice',COL[3],0));S.items.forEach((i,j)=>i.ord=j+1)}S.ver=2}}else template();
