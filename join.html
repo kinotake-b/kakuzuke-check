@@ -4,7 +4,7 @@
 <title>格付けチェックに参加</title>
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
-<link rel="stylesheet" href="slides.css?v=8">
+<link rel="stylesheet" href="slides.css?v=9">
 <style>
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;color-scheme:light;--bg:#f5f6f3;--fg:#1f1b1e;background:var(--bg);color:var(--fg);font:700 17px/1.55 'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif}
@@ -35,7 +35,7 @@ input{width:100%;min-height:56px;font-size:20px;border:0;border-bottom:3px solid
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles button{min-height:92px;border:0;text-align:left;font-size:15px}.tiles .d{display:block;font-size:20px}
 .go{min-height:112px;font-size:30px}select{font:inherit;color:inherit;width:100%;min-height:52px;background:transparent;border:2px solid var(--fg);border-radius:4px;padding:6px 10px}.warn{background:#ffd84a;color:#1f1b1e;padding:10px 14px}
 </style></head><body><div id="net" role="status" hidden></div><main id="app"><p>読み込んでいます</p></main><nav id="nav" aria-label="画面の切り替え" hidden></nav>
-<script src="mqtt.min.js"></script><script src="art.js?v=7"></script><script src="net.js?v=7"></script><script src="slides.js?v=7"></script>
+<script src="mqtt.min.js"></script><script src="art.js?v=9"></script><script src="net.js?v=9"></script><script src="slides.js?v=9"></script>
 <script>
 {
 const app=$('app'),[room,key]=location.hash.slice(1).split('.');
@@ -75,7 +75,7 @@ function view(){const p=me(),it=st?.item;
  const a=[...(D.draft[it.id]||'')].filter(m=>M.includes(m)).join('');
  return[it.color,h+hd+`<p>高いと思う順に押す。もう一度押すと取り消し。</p><div class="pad${n>6?' many':''}" style="--k:${n>6?4:n>4?3:2}">${M.map(m=>{const i=a.indexOf(m);return`<button data-m="${m}" aria-pressed="${i>=0}">${m}<small>${i>=0?(i===0?'一番高い':i===n-1?'一番安い':i+1+'番目'):'\u00a0'}</small></button>`}).join('')}</div><button class="main push" data-send ${a.length===n?'':'disabled'}>${a.length===n?'この順番で出す':`あと${n-a.length}個`}</button>`]}
 function draw(){nav();const[c,h]=view(),k=c+h;if(k===shown)return;const f=document.activeElement;if((f?.id==='name'||f?.id==='pin')&&h.includes(`id="${f.id}"`)||f?.id==='jump')return;shown=k;app.className=c==='v'?'vw':'';app.innerHTML=h;paint(c);if(c==='v')race(app)}
-async function openCtl(){if(!D.ckey||cnet)return;cnet=1;cnet=await KZ.open({room:room+'c',key:D.ckey,side:'p',peer:'h',onmsg:m=>{if(m.t==='ctl'&&(!ct||m.v>=ct.v)){ct=m;draw()}},onup:()=>cnet?.send?.({t:'hi'})});cnet.send({t:'hi'})}
+async function openCtl(){if(!D.ckey||cnet)return;cnet=1;cnet=await KZ.open({room:room+'c',key:D.ckey,side:'p',peer:'h',onmsg:m=>{if(m.t==='ctl'&&(!st||(m.boot||0)>=(st.boot||0))&&(!ct||m.v>=ct.v||(m.boot||0)>(ct.boot||0))){ct=m;draw()}},onup:()=>cnet?.send?.({t:'hi'})});cnet.send({t:'hi'})}
 const cmd=o=>{if(ct){cnet?.send?.({t:'cmd',cur:ct.cur,step:ct.step,...o})}};
 let pend=null;async function sendPin(v){if(!st?.pub){err='進行画面とつながっていません。少し待ってから、もう一度押してください。';$('perr').textContent=err;return}
  const kp=await KZ.pair(),k=await KZ.shared(kp.privateKey,st.pub);pend={k,role:ask,n:rid()};$('perr').textContent='確かめています';const me=pend;setTimeout(()=>{if(pend===me&&$('perr')){pend=null;$('perr').textContent='返事がありません。もう一度押してください。'}},8000);
@@ -93,7 +93,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)retu
 app.addEventListener('change',ev=>{if(ev.target.id==='jump'){const k=ev.target.value;ev.target.blur();cmd({do:'goto',k});shown=''}});
 $('nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b?.dataset.tab==='key')location.href='admin.html#'+[room,D.akey,key].join('.');else if(b){tab=b.dataset.tab;shown='';draw();scrollTo(0,0)}});
 function push(){const p=me(),it=st?.item,s=it&&D.sent[it.id];if(p&&s&&!edit&&st.phase==='ans'&&st.got?.[p.id]!==s.m)send({t:'ans',item:it.id,a:s.a,m:s.m})}
-function got(m){if(m?.t==='img'){if(src(m.photo)&&typeof m.tag==='string'){pics[m.tag]=m.photo;draw()}return}if(m?.t==='pinr')return gotPin(m);if(m?.t!=='s'||(st&&m.v<st.v))return;if(m.item?.id!==st?.item?.id)edit=false;st=m;last=Date.now();if(m.phase==='ans'&&m.item.id!==seenQ){seenQ=m.item.id;if(me()&&!D.akey&&tab!=='ctl'&&!D.sent[seenQ]){tab='ans'}}draw()}
+function got(m){if(m?.t==='img'){if(src(m.photo)&&typeof m.tag==='string'){pics[m.tag]=m.photo;draw()}return}if(m?.t==='pinr')return(m.boot||0)===(st?.boot||0)?gotPin(m):0;if(m?.t!=='s'||(st&&((m.boot||0)<(st.boot||0)&&Date.now()-last<60000||((m.boot||0)===(st.boot||0)&&m.v<st.v))))return;if(m.item?.id!==st?.item?.id)edit=false;st=m;last=Date.now();if(m.phase==='ans'&&m.item.id!==seenQ){seenQ=m.item.id;if(me()&&!D.akey&&tab!=='ctl'&&!D.sent[seenQ]){tab='ans'}}draw()}
 if(room&&key){(async()=>{try{net=await KZ.open({room,key,side:'p',peer:'h',onmsg:got,onup:()=>send({t:'hi'})})}catch{app.innerHTML='<h1>格付けチェック</h1><p>リンクが途中で切れているようです。QRコードを読み取り直してください。</p>';return}
  KZ.wake();send({t:'hi'});draw();openCtl();setInterval(()=>{push();const off=last&&Date.now()-last>12000;$('net').hidden=!off;if(off)$('net').textContent='つなぎ直しています';if(!last||off){send({t:'hi'});cnet?.send?.({t:'hi'})}},2000)})();
  document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&send({t:'hi'}))}

@@ -25,7 +25,7 @@ button{font:inherit;font-weight:700;min-height:44px;border:2px solid #1f1b1e;bac
 <header><div><h1>正解の入力</h1><p>正解係だけの画面です。進行役にも見えません。左の記号を押して、皿やコップに貼った記号に合わせてください。同じ記号の商品があれば、2つの記号が入れ替わります。高い順の正解は、値段から自動で決まります。</p><p><a id="back" hidden style="color:inherit;font-weight:700">スライドと得点表を見る</a></p></div></header>
 <div id="st" role="status">進行役の画面につないでいます</div>
 <div id="say" role="status" hidden></div><main id="m"><p class="pad">進行画面が開いていると、ここに品目が出ます。</p></main>
-<script src="mqtt.min.js"></script><script src="art.js?v=7"></script><script src="net.js?v=7"></script>
+<script src="mqtt.min.js"></script><script src="art.js?v=9"></script><script src="net.js?v=9"></script>
 <script>
 {
 const [room,key,pk]=location.hash.slice(1).split('.'),K='kkz-a-'+room;
@@ -53,7 +53,7 @@ $('m').addEventListener('input',ev=>{const t=ev.target,it=of(t);if(!t.dataset.f|
 /* 記号を変えると、その記号だった商品と入れ替わる */
 $('m').addEventListener('change',async ev=>{const t=ev.target,it=of(t),k=t.dataset.p;if(t.dataset.mk&&it){const a=it.s[+t.dataset.mk],b=it.s[+t.value],m=a.mark;it.s[+t.dataset.mk]={...b,mark:m};it.s[+t.value]={...a,mark:b.mark};moved=[a.sid,b.sid];t.blur();changed(it);draw();const say=x=>x.name||'この行';$('say').textContent=`${say(a)}を${b.mark}に変えました。${b.mark}だった${b.name||'商品'}は${m}になりました`;$('say').hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>{$('say').hidden=true;moved=[];document.querySelectorAll('.mv').forEach(x=>x.classList.remove('mv'))},5000);return}if(!k||!t.files[0])return;try{const p=await shrink(t.files[0],640,.72);ph[k]=p;it.s.find(x=>x.sid===k).ph=p.length;send({t:'ph',id:it.id,sid:k,photo:p});draw()}catch{$('st').className='';$('st').textContent='この写真は開けませんでした。JPEGかPNGで試してください'}});
 $('m').addEventListener('click',ev=>{const b=ev.target.closest('button[data-n]');if(!b)return;const it=of(b);if(+b.dataset.n>0)it.s.push({mark:L[it.s.length],sid:rid(),name:'',price:''});else{const o=D.order?.[it.id]||[],last=o.at(-1),i=it.s.findIndex(x=>x.sid===last);if(i<0)it.s.pop();else{it.s.splice(i,1);it.s.forEach((x,k)=>x.mark=L[k])}}changed(it);draw()});
-function got(m){if(m?.t!=='items')return;last=Date.now();
+let boot=0;function got(m){if(m?.t!=='items')return;if((m.boot||0)<boot&&Date.now()-last<60000)return;boot=m.boot||0;last=Date.now();
  const mine=new Map(D.items.map(x=>[x.id,x]));let re=D.items.length!==m.items.length;
  D.items=m.items.map((h,i)=>{const o=mine.get(h.id);if(!o||D.items[i]?.id!==h.id)re=true;
   if(o&&(o.rev||0)>h.rev){o.got=h.rev;if(o.name!==h.name||o.color!==h.color){o.name=h.name;o.color=h.color;re=true}return o}
