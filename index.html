@@ -24,12 +24,14 @@ input[type=text]{min-height:44px;width:100%;border:0;border-bottom:2px solid var
 #top{display:flex;align-items:center;gap:8px;padding:10px max(16px,2vw);background:var(--ink);color:var(--paper)}
 #top h1{font-size:22px;margin-right:auto}
 #top button{border-color:transparent;border-radius:0}
+#top #share{border-color:var(--paper);border-radius:4px}
+@media(max-width:480px){#top h1{display:none}#share{margin-right:auto}}
 #top button[aria-current=page]{border-bottom-color:var(--paper)}
 body.full #top{display:none}
 #note{padding:8px max(16px,2vw);background:#ffd84a;color:#1f1b1e;font-weight:700}
 </style>
 <header id="top"><h1>格付けチェック</h1>
-<button id="goBoard" aria-current="page">得点表</button><button id="goStage">スライド</button></header>
+<button id="share">QRで共有</button><button id="goBoard" aria-current="page">得点表</button><button id="goStage">スライド</button></header>
 <div id="note" role="status" hidden></div>
 <style>
 #board{flex:1;padding:20px max(16px,2vw) 48px}
@@ -184,8 +186,8 @@ let ready=false,view='board',cur='cover',step=0,stale=false,edId=null;
 const mkSamples=n=>[...L.slice(0,n)].map(k=>({mark:k,name:'',price:'',photo:''}));
 const mkItem=(name,art,color,ord,mult=1,n=4)=>({id:rid(),name,art,color,ord,mult,photo:'',revealed:false,ready:false,samples:mkSamples(n)});
 function template(){S.players=Array.from({length:8},(_,i)=>({id:rid(),name:'',ord:i+1}));
- S.items=[['食パン','pan',0,1,4],['みかんジュース','mikan',1,1,5],['リンゴジュース','ringo',2,1,5],['プリン','purin',6,1,9],['牛肉','beef',4,2,4]].map((a,i)=>mkItem(a[0],a[1],COL[a[2]],i+1,a[3],a[4]));
- S.answers={};ls()}
+ S.items=[['食パン','pan',0,1,4],['みかんジュース','mikan',1,1,5],['リンゴジュース','ringo',2,1,5],['プリン','purin',6,1,9],['アイス','ice',3,1,4],['牛肉','beef',4,2,4]].map((a,i)=>mkItem(a[0],a[1],COL[a[2]],i+1,a[3],a[4]));
+ S.answers={};S.ver=2;ls()}
 
 /* 保存(この端末のブラウザの中) */
 const note=t=>{$('note').hidden=!t;$('note').textContent=t||''};
@@ -213,7 +215,7 @@ function boardHTML(edit){const rows=table(),any=shown().length;
  return `<table class="bd" style="--n:${S.items.length}"><thead><tr><th class="nm" scope="col">名前</th>${S.items.map(it=>{const b=`${nm(it.name||'名前なし')}${it.mult>1?`<small>${it.mult}倍</small>`:''}${edit?`<small class="rd">${it.ready?'正解ずみ':'正解まだ'}</small>`:''}`;return `<th scope="col" style="background:${col(it.color)};${wine(it.color)?'color:#f5f6f3':''}">${edit?`<button data-ed="${e(it.id)}" title="品目を編集">${b}</button>`:b}</th>`}).join('')}<th class="tt" scope="col">合計</th>${edit?'<th class="ad"><button data-add aria-label="品目を追加">追加</button></th>':''}</tr></thead><tbody>${rows.map(r=>{let c=0;return `<tr><th class="nm" scope="row">${edit?`<div class="pl"><input type="text" id="n-${e(r.p.id)}" data-n="${e(r.p.id)}" value="${e(r.p.name)}" placeholder="${r.i+1}人目の名前" aria-label="${r.i+1}人目の名前" maxlength="12"><button data-dp="${e(r.p.id)}" aria-label="${e(pn(r.p,r.i))}を外す">×</button></div>`:e(pn(r.p,r.i))}</th>${S.items.map(it=>{const a=ansOf(it.id)[r.p.id];if(!open_(it))return `<td class="fr"><div class="w">${a&&a.length>=it.samples.length?'回答済み':''}</div></td>`;const v=pts(it,a);c+=v||0;const k=key(it);return `<td class="fr"><div class="p">${v===null?'':a===k?STR:a[0]===k[0]?HALF:''}<b>${v===null?'－':v}</b></div><div class="c d">${c}</div></td>`}).join('')}<td class="tt d">${any?r.t:''}${any?`<small>${r.rank}位</small>`:''}</td>${edit?'<td class="ad"></td>':''}</tr>`}).join('')}</tbody></table>`}
 
 function drawBoard(){const m=$('board');
- if(!S.players.length&&!S.items.length){m.innerHTML='<div class="empty"><h2>まだ何も入っていません</h2><p>8人分の枠と、食パン、みかんジュース、リンゴジュース、プリン、牛肉の5品目を用意します。人数も品目も、あとから変えられます。</p><button class="main" data-start>この内容で始める</button></div>';return}
+ if(!S.players.length&&!S.items.length){m.innerHTML='<div class="empty"><h2>まだ何も入っていません</h2><p>8人分の枠と、食パン、みかんジュース、リンゴジュース、プリン、アイス、牛肉の6品目を用意します。人数も品目も、あとから変えられます。</p><button class="main" data-start>この内容で始める</button></div>';return}
  m.innerHTML=`<div class="scroll">${boardHTML(true)}</div>
  <div class="tools"><button class="main" data-play>スライドを始める</button><button data-key>正解を入力してもらう</button><button data-ap>人を追加</button><button data-add>品目を追加</button><button data-clear>点数だけ消す</button></div>
  <div class="help"><p>名前は左の欄に直接入力。参加者が自分のスマホで入れることもできます。品目の名前を押すと、写真と個数を変えられます。</p><p>正解は、答えを知っている人が管理画面で入れます。この画面には、発表するまで出ません。</p><p>記録はこの端末のブラウザに残ります。ゲーム中は、この画面を開いたままにしてください。</p></div>`}
@@ -359,11 +361,15 @@ function fromAdmin(m){if(!ready||!m)return;if(m.t==='hi')return tellAdmin();
  ls();tellAdmin();later()}
 function openKey(){const u=link('admin.html',S.room.id,S.room.akey),d=$('kd');
  d.innerHTML=`<div class="in"><h2>正解を入力する画面</h2><p>正解を知っている人だけに見せてください。このQRコードを読み取ると、管理画面が開いて値段を入れられます。</p><details style="width:100%"><summary>QRコードを出す</summary><div class="qr"><div>${qr(u)}</div></div></details><div class="row"><button class="main" data-copy="${e(u)}">管理リンクをコピー</button><a href="${e(u)}" target="_blank" rel="noopener">この端末で開く</a><button data-x>閉じる</button></div></div>`;d.showModal()}
+$('share').onclick=()=>{if(!S.room)return;const u=link('join.html',S.room.id,S.room.key),d=$('kd');
+ d.innerHTML=`<div class="in"><h2>スマホで参加</h2><p>カメラでQRコードを読み取ると、参加画面が開きます。離れた人には、リンクを送ってください。</p><div class="qr" style="align-self:stretch;justify-self:stretch"><div style="width:min(100%,340px)">${qr(u)}</div></div><div class="row"><button class="main" data-copy="${e(u)}">参加リンクをコピー</button><button data-x>閉じる</button></div></div>`;d.showModal()};
 $('kd').addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===$('kd')||b&&'x'in b.dataset)$('kd').close();else if(b?.dataset.copy)copy(b.dataset.copy)});
 
 /* 起動 */
 (async()=>{let d=null;try{d=await load()}catch{note('この端末では記録を残せません。画面を閉じずに使ってください。')}
- if(d?.items){S.players=d.players;S.items=d.items;S.answers=d.answers||{};S.room=d.room}else template();
+ if(d?.items){S.players=d.players;S.items=d.items;S.answers=d.answers||{};S.room=d.room;S.ver=d.ver;
+  /* 前の版で始めていた端末にも、アイスを足す */
+  if(!(S.ver>=2)){if(!S.items.some(i=>i.name==='アイス')){const b=S.items.findIndex(i=>i.name==='牛肉'),at=b<0?S.items.length:b;S.items.splice(at,0,mkItem('アイス','ice',COL[3],0));S.items.forEach((i,j)=>i.ord=j+1)}S.ver=2}}else template();
  S.room||={id:KZ.rnd(9),key:KZ.rnd(16),akey:KZ.rnd(16)};ready=true;
  try{const k=JSON.parse(sessionStorage.getItem('kkz'));if(k){cur=k.cur;step=k.step;view=k.view}}catch{}
  show(view==='stage'?'stage':'board');ls();KZ.wake();
