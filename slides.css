@@ -102,6 +102,9 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .pk .tl .w{color:#f5f6f3}.pk .tl .dn{opacity:.38;cursor:default}.pk .tl div{cursor:default}.pk .im{grid-row:1/3;align-self:center;width:calc(9*var(--u));height:calc(9*var(--u))}.pk .im svg,.pk .im img{width:100%;height:100%;object-fit:cover}
 .pk .d{font-size:max(19px,calc(2.7*var(--u)));line-height:1.15}.pk .tl>*>span:last-child{align-self:start}
 @container (max-aspect-ratio:1/1){.pk .tl{grid-template-columns:1fr}.pk .im{width:64px;height:64px}}
+/* スマホでは中身の長さだけ縦に伸ばし、最後まで読めるようにする */
+.vw .s{--u:min(1.75cqw,7.5px)}
+.vw .cv,.vw .q,.vw .jn{flex-direction:column}.vw .jn .t,.vw .qr{flex:none}.vw .jn ul{margin-bottom:0}.vw .s.jn{overflow:auto}.vw .qr div{width:min(100%,260px)}.vw .cv .r{min-height:35%}.vw .q .pic{min-height:38%}.vw .ans{grid-template-columns:1fr}.vw .q .pls{margin-top:calc(2*var(--u))}.vw .rv .k{width:calc(10*var(--u))}.vw .li .sr b{width:calc(12*var(--u))}.vw .fin .rk{width:calc(8*var(--u))}.vw .fin .ti{width:calc(12*var(--u))}.vw .fin .to{width:calc(9*var(--u))}.vw .fin>div:first-child{font-size:calc(3.2*var(--u))}.vw .pk .tl{grid-template-columns:1fr}.vw .pk .im{width:64px;height:64px}
 /* スマホで見るとき */
 .vw .s{padding:22px 20px}.vw .s h2{font-size:30px}.vw .s .sub{font-size:18px}.vw .fine{font-size:14px}
 .vw .li p{font-size:20px}.vw .li .sr b{width:92px;font-size:28px}.vw .li .sr span{font-size:17px}
@@ -124,3 +127,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .race .win{background:#f5f6f3;color:#1f1b1e;z-index:1;animation:win .7s .1s cubic-bezier(.2,1.6,.4,1)}@keyframes win{from{scale:.94}40%{scale:1.05}}
 .cf{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}.cf i{position:absolute;top:-6%;width:calc(1*var(--u) + 5px);height:calc(1.7*var(--u) + 6px);animation:cf 3s linear forwards}@keyframes cf{to{transform:translate(4vw,120vh) rotate(900deg)}}
 .vw .race>div{font-size:15px;gap:8px;padding:0 6px}.vw .race .rk{width:2.6em}.vw .race .nn{width:26%}.vw .race .to{width:2.6em}.vw .race .ti{display:none}.vw .end .race .ti{display:block;width:3.4em}
+/* スマホの仕上げ */
+.vw .s{padding-bottom:34px}.vw .race{min-height:calc(var(--n)*52px);flex:1 0 auto}.vw .cv .r{min-height:230px;flex:1}.vw .cv .l{flex:none;padding:34px 24px 20px}.vw .cv .who{margin-top:18px;font-size:16px}
+.vw .q .pic{min-height:200px;height:38vh;flex:1 0 auto}.vw .rv,.vw .ans{flex:1 0 auto}.vw .rv>div{flex:1 0 auto}.vw .li{gap:14px;flex:1 0 auto}
+.rv .g{overflow-wrap:anywhere}

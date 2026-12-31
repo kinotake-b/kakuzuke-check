@@ -1,9 +1,9 @@
 /* 端末どうしのやりとり。
-   公開の中継所(MQTT)を2つ同時に使い、片方が止まっても届くようにする。
+   公開の中継所(MQTT)を3つ同時に使い、どれかが止まっても届くようにする。
    中身は送る前に暗号化し、鍵はリンクの # より後ろにだけ入れる(中継所には渡らない)。 */
 {
 const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const URLS=LOCAL?['ws://localhost:9001']:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const URLS=LOCAL?['ws://localhost:9001']:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const subs=new Map(),seen=new Set();let clients=null;
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -11,7 +11,8 @@ const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
 function start(){if(clients)return;clients=[];if(!window.mqtt)return;
  for(const u of URLS){const c=mqtt.connect(u,{clientId:'kkz'+rnd(9),clean:true,reconnectPeriod:2000,connectTimeout:8000,keepalive:20});
   c.on('connect',()=>{for(const[t,s]of subs){c.subscribe(t,{qos:0},()=>s.up())}});
-  c.on('message',(t,p)=>subs.get(t)?.got(new Uint8Array(p)));c.on('error',()=>{});clients.push(c)}}
+  c.on('message',(t,p)=>subs.get(t)?.got(new Uint8Array(p)));c.on('error',()=>{});clients.push(c)}
+ const kick=()=>{if(document.visibilityState==='visible')for(const c of clients)if(!c.connected)try{c.reconnect()}catch{}};document.addEventListener('visibilitychange',kick);addEventListener('online',kick)}
 /* side: 自分の側の名前, peer: 相手の側の名前 */
 const EC={name:'ECDH',namedCurve:'P-256'};
 window.KZ={rnd,
